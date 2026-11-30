@@ -3,6 +3,7 @@ import {type baseConfig,defaultConfig} from '#lib/utils/baseConfig.ts'
 import { fileURLToPath,pathToFileURL } from 'url';
 import { dirname,join ,resolve,relative} from 'path';
 import { build } from 'esbuild';
+import { appendFile, mkdir } from "node:fs/promises";
 import os from 'os';
 import { createHash } from 'crypto';
 //import type { Response as ExpressResponse } from 'express';
@@ -26,12 +27,20 @@ function resolveEntry(pkgRoot: string, pkg: any): string {
     if (pkg.main)   return resolve(pkgRoot, pkg.main);
     return resolve(pkgRoot, 'index.js');
 }
- 
+async function writeErrLog(opt:baseConfig,entry: string) {
+  const day = new Date().toISOString()//.slice(0, 10);          // 2024-01-31
+  const logdir = opt.tmpDir??process.cwd()
+  const file = join(logdir, `err-${day}.log`);
+  await mkdir(logdir, { recursive: true });
+  await appendFile(file, entry, "utf8");
+  return file
+}
 export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>void )=>{ 
     //console.log("solidjscad",t)
     const config = Object.assign({},defaultConfig,opt)
     const app = express();
     app.use(cors());
+    //const LOG_DIR = join(process.cwd(), "logs");
     const PORT = opt.Port || 3000; 
     getApp(app)
     /*
@@ -46,10 +55,15 @@ export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>voi
             res.status(500).json({ ok: false, error: err.message });
         }
     })*/
+    app.use(express.text({ type: "text/plain" })); 
     app.post("/err",async (req,res)=>{
-        const text = req.body ?? "";
-        text.split(/\r?\n/).filter(Boolean).forEach((line:any) => console.log(line));
-        res.sendStatus(200);
+        const text: string = typeof req.body === "string" ? req.body : "";
+        //console.log("err log:",req.body)
+        //text.split(/\r?\n/).filter(Boolean).forEach((line) => console.log(line));
+        res.json({ ok: true });
+        writeErrLog(opt,text).then(f=>{
+            console.error("error log ->",f)
+        })
     })
     app.use('/src',express.static(config.srcDir ))
     //app.use('/tmp',express.static(TMP_CACHE_DIR))

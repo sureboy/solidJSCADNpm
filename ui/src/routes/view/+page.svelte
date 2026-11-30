@@ -109,7 +109,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
     const p = document.createElement("span")
     p.textContent = e.data.err.message
     p.style.color="red"
-    text=e.data.err.message+'\n';
+    text=e.data.err.message+'\r\n';
     errHtml.appendChild(p)
   }
   if (e.data.err.parsedStack){ 
@@ -120,7 +120,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
       source?:string,
       fileText?:string}[])) {
       console.log(v)
-      text+=v.source+'\n';
+      text+=v.source+'\r\n';
       //const _p = document.createElement('p')
       if (v.fileName){
         const a =document.createElement('a')  
@@ -141,7 +141,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
       }
       
     }
-    text += files.join("\n")
+    text += files.join("\r\n")
   }  
   //errHtml.innerHTML="" 
   const helpA =document.createElement('a')
@@ -150,6 +150,16 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
   helpA.style.color="red" 
   helpA.href = URL.createObjectURL(new Blob([text])) 
   errHtml.append(document.createElement("br"),helpA) 
+  fetch("/err",{
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    method:"POST",
+    body:text}).then(r=>{
+    if (r.ok){
+      r.json().then(db=>{
+        console.log(db)
+      })
+    }
+  })
 }
 onMount(() => {  
   getWorker((e)=>{

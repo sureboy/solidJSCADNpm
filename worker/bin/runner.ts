@@ -8,10 +8,17 @@ import { Readable } from "node:stream";
 import {maxMtimeRecursive} from '#lib/utils/walkFile.ts'
 import fs from 'fs';
 import  { pipeline }  from "stream/promises" ;
-
+import {tmpdir} from 'os'; 
+//import { fileURLToPath,pathToFileURL } from 'url';
+import { dirname,join } from 'path';
+//export const __dirname = dirname(fileURLToPath(import.meta.url));
 //const __dirname = process.cwd(); 
 //console.log(__dirname)
-const Config:baseConfig = {srcDir:process.cwd(),Port:3000,index:  JSON.parse(fs.readFileSync('./package.json','utf-8')).main||"./src/index.js"} 
+const Config:baseConfig = {
+  tmpDir:join(tmpdir(), 'solidjscad-storage'),
+  srcDir:process.cwd(),
+  Port:3000,
+  index:  JSON.parse(fs.readFileSync('./package.json','utf-8')).main||"./src/index.js"} 
 
 //const args = process.argv
 let worker = startWorker(Config)
