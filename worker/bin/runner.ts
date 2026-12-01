@@ -15,10 +15,11 @@ import { dirname,join } from 'path';
 //const __dirname = process.cwd(); 
 //console.log(__dirname)
 const Config:baseConfig = {
-  tmpDir:join(tmpdir(), 'solidjscad-storage'),
+  logDir:join(tmpdir(), 'solidjscad-storage'),
   srcDir:process.cwd(),
   Port:3000,
-  index:  JSON.parse(fs.readFileSync('./package.json','utf-8')).main||"./src/index.js"} 
+  index:  JSON.parse(fs.readFileSync('./package.json','utf-8')).main||"./src/index.js"
+} 
 
 //const args = process.argv
 let worker = startWorker(Config)

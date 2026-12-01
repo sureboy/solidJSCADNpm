@@ -1,5 +1,6 @@
 <!-- src/routes/view/+page.svelte -->
 <script lang="ts">
+import DownMenu from "#lib/components/DownMenu.svelte"; 
 import { Canvas } from '@threlte/core'
 import Menu from '#lib/components/Menu.svelte'   
 import { csg2Geo } from "#lib/function/csg2Three.js"; 
@@ -16,6 +17,7 @@ import MainMenu ,{moduleInit} from "#lib/components/MainMenu.svelte";
 import {type ThrelteContext } from '@threlte/core'
 //import tsBlankSpace from "ts-blank-space";
 import { getWorker,terminateWorker } from '#lib/worker/globalWorker.ts';
+import {type DirInfoType} from "#lib/function/fileHandle.ts"
 //import { getWorker,terminateWorker } from '#lib/worker/globalWorker.js';
 import {
   BufferGeometry,
@@ -65,7 +67,7 @@ const Clickhandle=(k:string|{[key:string]:any}|null)=>{
       (solidControlConfig as {[key:string]:any})[k.id] = k.checked
   }
 }  
-let rootUrl =  "http://localhost:3000/src/" 
+
 
 const setMaxSize = (geometry:BufferGeometry)=>{
   geometry.computeBoundingBox();
@@ -161,8 +163,21 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
     }
   })
 }
+let DirInfo:DirInfoType|undefined =$state(undefined)
 onMount(() => {  
-  getWorker((e)=>{
+  let rootUrl = decodeURIComponent( window.location.hash.slice(1))
+  //const name =(window.location.hash.slice(1)||"/src/index.js") 
+  //const u = new URL(name,rootUrl)
+  const initOpt = {
+    remote:{
+      baseUrl:rootUrl,//.slice(0,i+1)
+      //rootUrl,
+    },
+    name:"."+rootUrl.slice(rootUrl.lastIndexOf("/")),
+    tag:window.localStorage.getItem("main")||"main"
+  } 
+  console.log(initOpt)
+  getWorker((e:any)=>{
     if (e.data.err ){
       errMessageHandle(e)  
       return; 
@@ -253,21 +268,9 @@ onMount(() => {
       //console.log("end",dom)
     }
 
-  }).then(w=>{
-    const name =(window.location.hash.slice(1)||"/src/index.js") 
-    const u = new URL(name,rootUrl)
-    //const i = u.href.lastIndexOf("/") 
-    w.postMessage({
-      remote:{
-        baseUrl:u.href,//.slice(0,i+1)
-        rootUrl,
-      },
-      name:"."+u.href.slice(u.href.lastIndexOf("/")),
-      tag:window.localStorage.getItem("main")||"main"})
-  })
-  
-  
-  //runEvent()
+  }).then((w:any)=>{ 
+    w.postMessage(initOpt) 
+  }) 
 });
 function switchView(direction:string) {
   if (direction==="camera"){ 
@@ -280,7 +283,16 @@ function switchView(direction:string) {
   refreshCamera(direction,solidControlConfig.isOrthographic,solidControlConfig.MaxSize)
 }  
  
-
+const DownHandle = (fn:(e:any)=>Promise<void>|void)=>{
+  const {Axes,Grid } = solidControlConfig 
+  solidControlConfig.Axes=false;
+  solidControlConfig.Grid=false;
+  setTimeout(async ()=>{
+    await fn(solidControlConfig.Context) 
+    solidControlConfig.Axes=Axes;
+    solidControlConfig.Grid=Grid; 
+  }) 
+}
 const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
   solidControlConfig.Context = Context
 }
@@ -302,7 +314,11 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
 <MainMenu show={showMenu}  ></MainMenu>
 {#if showMenu}
 <Camera {Clickhandle}   ></Camera>
- 
+   <DownMenu  {DirInfo}
+    title = {solidControlConfig.title||""} {DownHandle}
+  >
+   
+</DownMenu>
 {/if}
 {#if !stopTicker}
   <div style="color:white;text-align: left;"  ><p class="spinner" >...</p><p>{showRunTime}s</p></div>

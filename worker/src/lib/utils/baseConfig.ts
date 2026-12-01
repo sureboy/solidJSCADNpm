@@ -4,7 +4,7 @@ export type baseConfig = {
     workerNum?:number,
     Port?:number,
     srcDir:string,uiDir?:string,
-    tmpDir?:string
+    logDir?:string
     index?:string,
 }
 

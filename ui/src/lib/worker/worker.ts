@@ -1,14 +1,17 @@
 import {
-  clearCurrent,
+  //clearCurrent,
   handleCurrentMsg,
   getCurrent,
-  objUrlMap,type currentObj} from 'worker/src/lib/function/ImportParser'
+  objUrlMap,
+  //type currentObj
+} from 'worker/src/lib/function/ImportParser'
 import {getCsgObjArray} from 'worker/src/lib/function/csgChange' 
-import {createStorage} from 'worker/src/lib/storage-adapter/factory'
-import { StorageAdapter } from 'worker/src/lib/storage-adapter/adapter.ts';
+//import {createStorage} from 'worker/src/lib/storage-adapter/factory'
+//import { StorageAdapter } from 'worker/src/lib/storage-adapter/adapter.ts';
 //import tsBlankSpace from "ts-blank-space"; 
 import {parseError} from 'worker/src/lib/utils/parseError';
 import {postMain,onMainMessage,getTransferableList} from 'worker/src/lib/utils/workerLib.ts';  
+import {type DirInfoType,type DirHandleType,initFileHandle} from "#lib/function/fileHandle.ts"
 const includeImport:{[key:string]:string} = {}
 const defaultOption:{
   list:string[],
@@ -20,11 +23,11 @@ const defaultOption:{
   mod:{},
   //dist:new Map<string,any[]>()
 }
- 
+let DirInfo:DirInfoType|undefined = undefined
 const globalOption:{
-  rootUrl?:string
+  //baseUrl?:string
   option:{[k:string]:any}
-  DirHandle?:StorageAdapter
+  //DirHandle?:DirInfoType
 } = {
   option:{}
 }
@@ -36,21 +39,24 @@ fetch("/lib/include_import.json").then(r=>{
     })
   }
 })
-const postMsg =async (e:any)=>{
-  console.log("postMsg",e.path)
+const postMsg =async (e:any)=>{ 
   if (!e.path){  
     return
   }
+  //console.log("postMsg",e.path)
   const ispath = (e.path as string).startsWith('./')
   if (ispath){
-    try{  
-      let db = await globalOption.DirHandle?.readFile(e.path ,"utf8") 
+    try{   
+      const db = await DirInfo?.DirHandle?.getFileHandle(e.path).read()//.readFile(e.path ,"utf8") 
+       
       //if ((e.path as string).endsWith(".ts")){
-      //  db = tsBlankSpace(db)
+      //  db = tsBlankSpace(db||"")
+      //  console.log(db)
       //}
       handleCurrentMsg({ db,name:e.path },postMsg)   
       return
     }catch(err){   
+      console.error(err)
     } 
   }
   
@@ -74,11 +80,11 @@ const postMsg =async (e:any)=>{
     return
   } 
   handleCurrentMsg({name:e.path})!.getUri = async ()=>{
-      const uri= new URL(
-      e.path ,
-      globalOption.rootUrl).toString();  
-      return uri
-    }
+    const uri= new URL(
+    e.path ,
+    DirInfo!.path).toString();  
+    return uri
+  }
 }
 const errHandle =async (e:Error)=>{
   const err =await parseError(e  ,async (frame)=>{
@@ -105,8 +111,10 @@ onMainMessage(async (event) => {
   }
   if (event.remote){
     console.log(event)
-    globalOption.rootUrl = event.remote.rootUrl
-    globalOption.DirHandle = createStorage({remote:event.remote})
+    //globalOption.baseUrl = event.remote.baseUrl
+    DirInfo = {path:event.remote.baseUrl,remote:event.remote}
+    initFileHandle(DirInfo)
+    //DirHandle = (DHandle as DirInfoType).DirHandle
   }
   if (event.name || event.tag){
      postMain({start:true})
