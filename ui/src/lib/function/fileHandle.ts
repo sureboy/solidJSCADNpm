@@ -1,5 +1,5 @@
-import type {EntryInfo,ListDirectoryOptions,WriteStream,RemoteStorageOptions} from "#lib/storage-adapter/types.ts"
-import {createStorage} from '#lib/storage-adapter/factory.ts' 
+import type {EntryInfo,ListDirectoryOptions,WriteStream,RemoteStorageOptions} from "worker/src/lib/storage-adapter/types.ts"
+import {createStorage} from 'worker/src/lib/storage-adapter/factory.ts' 
 //import {diffUpdate,updateDoc,initDocEasy} from '$lib/utils/yjs' 
 //import { getWorker } from "$lib/worker/globalWorker"
 export const newPackageCode:string = `/*

@@ -164,8 +164,22 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
   })
 }
 let DirInfo:DirInfoType|undefined =$state(undefined)
-onMount(() => {  
+onMount(async () => {  
   let rootUrl = decodeURIComponent( window.location.hash.slice(1))
+  if (!rootUrl){
+    const r = await fetch("/src/package.json")
+    if (!r.ok){
+      return;
+    }
+    const pkgOpt =await r.json()
+    if (pkgOpt.main){
+      rootUrl = new URL(pkgOpt.main,window.location.origin+"/src/").href
+      //console.log(rootUrl,window.location)
+    }
+    if (pkgOpt.name){
+      solidControlConfig.title = pkgOpt.name
+    }
+  }
   //const name =(window.location.hash.slice(1)||"/src/index.js") 
   //const u = new URL(name,rootUrl)
   const initOpt = {
@@ -176,8 +190,8 @@ onMount(() => {
     name:"."+rootUrl.slice(rootUrl.lastIndexOf("/")),
     tag:window.localStorage.getItem("main")||"main"
   } 
-  console.log(initOpt)
-  getWorker((e:any)=>{
+  //console.log(initOpt)
+  const w = await getWorker((e:any)=>{
     if (e.data.err ){
       errMessageHandle(e)  
       return; 
@@ -268,9 +282,9 @@ onMount(() => {
       //console.log("end",dom)
     }
 
-  }).then((w:any)=>{ 
-    w.postMessage(initOpt) 
   }) 
+  w.postMessage(initOpt) 
+   
 });
 function switchView(direction:string) {
   if (direction==="camera"){ 
@@ -315,7 +329,7 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
 {#if showMenu}
 <Camera {Clickhandle}   ></Camera>
    <DownMenu  {DirInfo}
-    title = {solidControlConfig.title||""} {DownHandle}
+    title = {solidControlConfig.title||"SolidJScad"} {DownHandle}
   >
    
 </DownMenu>
