@@ -15,7 +15,7 @@ export async function extractTarStreamToOPFS( tarFile:File) {
     //const tarStream = decompressedStream.pipeThrough(createTarDecoder());
     // 使用 modern-tar 解包 TAR 数据
     //const entries = await unpackTar(tarBuffer);
-    const dirHandle = getDirHandle(PathName,{create:true})
+    const dirHandle = getDirHandle(PathName,{create:{create:true}})
      
     //const root = await navigator.storage.getDirectory();
     //const dirHandle =await root.getDirectoryHandle(PathName,{create:true})
@@ -94,25 +94,31 @@ export const getFileList =async (DirInfo:DirInfoType,getFile:(db:{name:string,db
   }) 
   
 }*/
-export async function  downloadOpfsAsTarGz(DirInfo?:DirInfoType, archiveName = 'archive.tar.gz') {
+export async function  downloadOpfsAsTarGz(DirInfo:DirInfoType, archiveName = 'archive.tar.gz') {
   // 1. 创建 tar 打包器
   const { readable, controller } = createTarPacker();
   const encoder = new TextEncoder()
-  DirInfo?.DirHandle?.files().then(async (list)=>{ 
+  const list =await  DirInfo?.DirHandle?.files() 
+  if (!list)return
     try{
       for (let v of list){ 
-        const fileStream = controller.add({name:decodeURIComponent(v.name),size:v.size!,type: 'file'})
-        const writer = fileStream.getWriter();
+        //console.log(v)
         const db = await DirInfo.DirHandle?.getFileHandle(v.name).read() 
-        await writer.write(encoder.encode(db));
+        const endb = encoder.encode(db)
+        const fileStream = controller.add({name:decodeURIComponent(v.name),size:v.size||endb.byteLength,type: 'file'})
+        const writer = fileStream.getWriter();
+        
+        await writer.write(endb);
         await writer.close(); 
       }
+    }catch(e){
+      console.error(e)
     }finally {
       // 所有文件添加完成后，必须 finalize
       controller.finalize();
     }
     
-  });
+  //});
   
   //})();
 

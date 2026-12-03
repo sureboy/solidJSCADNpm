@@ -11,7 +11,7 @@ import {getCsgObjArray} from 'worker/src/lib/function/csgChange'
 //import tsBlankSpace from "ts-blank-space"; 
 import {parseError} from 'worker/src/lib/utils/parseError';
 import {postMain,onMainMessage,getTransferableList} from 'worker/src/lib/utils/workerLib.ts';  
-import {type DirInfoType,type DirHandleType,initFileHandle} from "#lib/function/fileHandle.ts"
+import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 const includeImport:{[key:string]:string} = {}
 const defaultOption:{
   list:string[],
@@ -109,11 +109,22 @@ onMainMessage(async (event) => {
   if (event.reload){
     defaultOption.option={}
   }
+  if (event.files){
+    const files:any[] = []
+    objUrlMap.forEach((name,k)=>{
+      files.push({
+        name,       // 文件或目录名
+        isFile: true,
+        isDirectory: false, 
+      })
+    })
+    postMain({files})
+  }
   if (event.remote){
     console.log(event)
     //globalOption.baseUrl = event.remote.baseUrl
-    DirInfo = {path:event.remote.baseUrl,remote:event.remote}
-    initFileHandle(DirInfo)
+    DirInfo =createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
+    //initFileHandle(DirInfo)
     //DirHandle = (DHandle as DirInfoType).DirHandle
   }
   if (event.name || event.tag){

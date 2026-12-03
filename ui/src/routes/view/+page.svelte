@@ -17,15 +17,20 @@ import MainMenu ,{moduleInit} from "#lib/components/MainMenu.svelte";
 import {type ThrelteContext } from '@threlte/core'
 //import tsBlankSpace from "ts-blank-space";
 import { getWorker,terminateWorker } from '#lib/worker/globalWorker.ts';
-import {type DirInfoType} from "#lib/function/fileHandle.ts"
+//import {type DirInfoType} from "#lib/function/fileHandle.ts"
+import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 //import { getWorker,terminateWorker } from '#lib/worker/globalWorker.js';
+import {downloadOpfsAsTarGz} from '#lib/function/tar.ts'
 import {
   BufferGeometry,
 } from "three";  
+//import type {EntryInfo,ListDirectoryOptions,WriteStream,RemoteStorageOptions} from "worker/src/lib/storage-adapter/types.ts"
+
 //    import { blob } from 'node:stream/consumers';
 //import {postMain,onMainMessage,getTransferableList} from "worker/src/lib/utils/workerLib.js"
 //import { dev } from '$app/env';
 //    import { loadConfigFromFile } from 'vite';
+let DirInfo:DirInfoType|undefined =$state(undefined)
 let geometrys:geometrysType = $state([])
 let stopTicker = $state(false) 
 let showMenu = $state(false) 
@@ -163,7 +168,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
     }
   })
 }
-let DirInfo:DirInfoType|undefined =$state(undefined)
+
 onMount(async () => {  
   let rootUrl = decodeURIComponent( window.location.hash.slice(1))
   if (!rootUrl){
@@ -180,8 +185,10 @@ onMount(async () => {
       solidControlConfig.title = pkgOpt.name
     }
   }
+  DirInfo =createDirInfo(rootUrl)// {path:rootUrl,remote:{baseUrl:rootUrl}}
   //const name =(window.location.hash.slice(1)||"/src/index.js") 
   //const u = new URL(name,rootUrl)
+
   const initOpt = {
     remote:{
       baseUrl:rootUrl,//.slice(0,i+1)
@@ -285,6 +292,26 @@ onMount(async () => {
   }) 
   w.postMessage(initOpt) 
    
+    if (DirInfo.DirHandle)
+    DirInfo.DirHandle = Object.assign(DirInfo.DirHandle,{ async files() {
+      return new Promise((resolve ,reject)=>{
+         w.postMessage({files:true})
+        const t =setTimeout(() => {
+          reject('time out')
+           w.removeEventListener('message',getList)
+        }, 3000);
+        const getList = (e:MessageEvent)=>{
+          if (e.data.files){
+            w.removeEventListener('message',getList)
+            resolve(e.data.files)
+            clearTimeout(t)
+          }
+        }
+        w.addEventListener('message',getList)
+       
+      })
+     
+    }})//?.files = ()
 });
 function switchView(direction:string) {
   if (direction==="camera"){ 
@@ -328,7 +355,10 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
 <MainMenu show={showMenu}  ></MainMenu>
 {#if showMenu}
 <Camera {Clickhandle}   ></Camera>
-   <DownMenu  {DirInfo}
+   <DownMenu  DownTarGz={async (name)=>{
+    if (DirInfo)
+      return downloadOpfsAsTarGz(DirInfo,name)
+   }}
     title = {solidControlConfig.title||"SolidJScad"} {DownHandle}
   >
    

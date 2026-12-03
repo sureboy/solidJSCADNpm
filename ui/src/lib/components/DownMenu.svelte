@@ -5,14 +5,14 @@ import {  WebGLRenderer } from 'three';
 import {createPng} from '#lib/function/localImg.ts'
 import { exportTo3MF } from 'three-3mf-exporter'; 
 import {STLExporter} from "three/addons/exporters/STLExporter.js" ;  
-import {downloadOpfsAsTarGz} from '#lib/function/tar.ts'
+
 //let Details:HTMLDetailsElement
-import { type DirInfoType } from '#lib/function/fileHandle.ts';  
+//import { type DirInfoType } from '#lib/function/fileHandle.ts';  
 const {title,DownHandle,
-  DirInfo,
+  DownTarGz,
   //show,
   children } :{  
-    DirInfo?:DirInfoType ,
+    DownTarGz?:(fileName:string)=>Promise<void> ,
   DownHandle:  (fn:(e:ThrelteContext<WebGLRenderer>)=>any)=>void, 
   title:string,
   //show:boolean,
@@ -77,13 +77,14 @@ const downPngClick=()=>{
        Function
     </summary>
     <div >
-    <button style="height:48:px;line-height:48px;cursor: pointer;" onclick={async(e)=>{
+    <button style="height:48:px;line-height:48px;cursor: pointer;" onclick={async (e)=>{
       console.log(e)
       const fileName = `${title}.tar.gz`
       try{
  
         if (window.confirm(`Download ${fileName}  now?`)){ 
-          await downloadOpfsAsTarGz(DirInfo,fileName) 
+          await DownTarGz?.(fileName)
+          //await downloadOpfsAsTarGz(DirInfo,fileName) 
         }
       }catch(err){
         

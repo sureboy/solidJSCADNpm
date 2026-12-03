@@ -36,6 +36,7 @@ type myFileHandleType = {
     createWriteStream(): Promise<WriteStream>
     //list:()=>Promise<string[]>
 }
+//export type EntryInfo = EntryInfo
 export type DirHandleType = {
     getFileHandle:(name:string)=>myFileHandleType,
     name:string,
@@ -79,19 +80,24 @@ export const getDirHandle =(name:string,opt?:{create?:ListDirectoryOptions,remot
   }
   return {files:()=>root.listFilesInDirectory(name,opt?.create),name,getFileHandle,create:opt?.create} as DirHandleType
 }
- /*
+ 
 export const createDirInfo = (path:string )=>{
     const f:DirInfoType = {path}
+    //let create=undefined
+    if (path.startsWith("http")){
+        f.remote={baseUrl:path}
+    }
     initFileHandle(f)
     return f
 }
- */
+ 
 export const initFileHandle = (FileInfo:DirInfoType) =>{ 
     
     if (!FileInfo.path)return; 
     if (FileInfo.DirHandle && FileInfo.DirHandle.name === FileInfo.path){
         return
     }
+
     //FileInfo.key =  Date.now().toString(32).slice(4);
     FileInfo.DirHandle = getDirHandle(
         FileInfo.path,{create:FileInfo.create,remote:FileInfo.remote},) 
