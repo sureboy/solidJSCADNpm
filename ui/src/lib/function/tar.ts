@@ -1,12 +1,12 @@
-import { createTarPacker,createTarDecoder } from 'modern-tar';
+import { createTarPacker,createTarDecoder,type ParsedTarEntry } from 'modern-tar';
 //import { getWorker } from '$lib/worker/globalWorker';
 //import {} from "$lib/function/fileHandle"
-import {getDirHandle, type DirInfoType } from '#lib/function/fileHandle.ts'; 
-export async function extractTarStreamToOPFS( tarFile:File) { 
+//import {getDirHandle, type DirInfoType } from '#lib/function/fileHandle.ts'; 
+export async function extractTarStreamToOPFS( tarFile:File,file:(entry: ParsedTarEntry)=>Promise<void>) { 
     const fileStream = tarFile.stream(); 
     const decompressedStream = fileStream.pipeThrough(new DecompressionStream('gzip')); 
     const tarStream = decompressedStream.pipeThrough(createTarDecoder());
-    const PathName = tarFile.name.split('.')[0]
+    //const PathName = tarFile.name.split('.')[0]
     //const decompressedStream = tarFile.stream()
     //    .pipeThrough(new DecompressionStream('gzip'));
     
@@ -15,7 +15,7 @@ export async function extractTarStreamToOPFS( tarFile:File) {
     //const tarStream = decompressedStream.pipeThrough(createTarDecoder());
     // 使用 modern-tar 解包 TAR 数据
     //const entries = await unpackTar(tarBuffer);
-    const dirHandle = getDirHandle(PathName,{create:{create:true}})
+    //const dirHandle = getDirHandle(PathName,{create:{create:true}})
      
     //const root = await navigator.storage.getDirectory();
     //const dirHandle =await root.getDirectoryHandle(PathName,{create:true})
@@ -24,12 +24,13 @@ export async function extractTarStreamToOPFS( tarFile:File) {
         while (true) {
             const { value: entry, done } = await reader.read();
             if (done) break;
-
             //const path = entry.header.name.replace(/^\.?\/?/, '');
             //const lastSlash = path.lastIndexOf('/');
             //const parentDir = lastSlash !== -1 ? path.substring(0, lastSlash) : '';
 
             if (entry.header.type === 'file') { 
+              await file(entry)
+              /*
               console.log(entry)
               const handle = dirHandle.getFileHandle(encodeURIComponent(entry.header.name) )
               //dirHandle.getFileHandle()
@@ -43,7 +44,7 @@ export async function extractTarStreamToOPFS( tarFile:File) {
                // result += decoder.decode(value, { stream: true }); // 逐块解码为字符串
               }
               await w.close()
-              
+              */
               //await entry.body.pipeTo(w); 
             }
         }
@@ -94,17 +95,17 @@ export const getFileList =async (DirInfo:DirInfoType,getFile:(db:{name:string,db
   }) 
   
 }*/
-export async function  downloadOpfsAsTarGz(DirInfo:DirInfoType, archiveName = 'archive.tar.gz') {
+export async function  downloadOpfsAsTarGz( files:{name:string,size?:number,db:string}[], archiveName = 'archive.tar.gz') {
   // 1. 创建 tar 打包器
   const { readable, controller } = createTarPacker();
   const encoder = new TextEncoder()
-  const list =await  DirInfo?.DirHandle?.files() 
-  if (!list)return
+  //const list =await  DirInfo?.DirHandle?.files() 
+  if (!files)return
     try{
-      for (let v of list){ 
+      for (let v of files){ 
         //console.log(v)
-        const db = await DirInfo.DirHandle?.getFileHandle(v.name).read() 
-        const endb = encoder.encode(db)
+        //const db = await DirInfo.DirHandle?.getFileHandle(v.name).read() 
+        const endb = encoder.encode(v.db)
         const fileStream = controller.add({name:decodeURIComponent(v.name),size:v.size||endb.byteLength,type: 'file'})
         const writer = fileStream.getWriter();
         

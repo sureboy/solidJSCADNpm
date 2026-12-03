@@ -6,12 +6,12 @@ import {
   //type currentObj
 } from 'worker/src/lib/function/ImportParser'
 import {getCsgObjArray} from 'worker/src/lib/function/csgChange' 
-//import {createStorage} from 'worker/src/lib/storage-adapter/factory'
-//import { StorageAdapter } from 'worker/src/lib/storage-adapter/adapter.ts';
+import {createStorage} from 'worker/src/lib/storage-adapter/factory'
+import { StorageAdapter } from 'worker/src/lib/storage-adapter/adapter.ts';
 //import tsBlankSpace from "ts-blank-space"; 
 import {parseError} from 'worker/src/lib/utils/parseError';
 import {postMain,onMainMessage,getTransferableList} from 'worker/src/lib/utils/workerLib.ts';  
-import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
+//import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 const includeImport:{[key:string]:string} = {}
 const defaultOption:{
   list:string[],
@@ -23,9 +23,9 @@ const defaultOption:{
   mod:{},
   //dist:new Map<string,any[]>()
 }
-let DirInfo:DirInfoType|undefined = undefined
+let DirInfo:StorageAdapter|undefined = undefined
 const globalOption:{
-  //baseUrl?:string
+  baseUrl?:string
   option:{[k:string]:any}
   //DirHandle?:DirInfoType
 } = {
@@ -47,7 +47,7 @@ const postMsg =async (e:any)=>{
   const ispath = (e.path as string).startsWith('./')
   if (ispath){
     try{   
-      const db = await DirInfo?.DirHandle?.getFileHandle(e.path).read()//.readFile(e.path ,"utf8") 
+      const db = await DirInfo?.readFile(e.path ,"utf8") 
        
       //if ((e.path as string).endsWith(".ts")){
       //  db = tsBlankSpace(db||"")
@@ -82,7 +82,7 @@ const postMsg =async (e:any)=>{
   handleCurrentMsg({name:e.path})!.getUri = async ()=>{
     const uri= new URL(
     e.path ,
-    DirInfo!.path).toString();  
+    globalOption.baseUrl).toString();  
     return uri
   }
 }
@@ -111,19 +111,19 @@ onMainMessage(async (event) => {
   }
   if (event.files){
     const files:any[] = []
-    objUrlMap.forEach((name,k)=>{
+    for (let name of objUrlMap.values()){
       files.push({
-        name,       // 文件或目录名
-        isFile: true,
-        isDirectory: false, 
+        name, 
+        db:(await getCurrent(name)).db ||""
       })
-    })
+    }
+ 
     postMain({files})
   }
   if (event.remote){
     console.log(event)
-    //globalOption.baseUrl = event.remote.baseUrl
-    DirInfo =createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
+    globalOption.baseUrl = event.remote.baseUrl
+    DirInfo =createStorage({remote:event.remote}) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
     //initFileHandle(DirInfo)
     //DirHandle = (DHandle as DirInfoType).DirHandle
   }

@@ -18,7 +18,7 @@ import {type ThrelteContext } from '@threlte/core'
 //import tsBlankSpace from "ts-blank-space";
 import { getWorker,terminateWorker } from '#lib/worker/globalWorker.ts';
 //import {type DirInfoType} from "#lib/function/fileHandle.ts"
-import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
+//import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 //import { getWorker,terminateWorker } from '#lib/worker/globalWorker.js';
 import {downloadOpfsAsTarGz} from '#lib/function/tar.ts'
 import {
@@ -30,7 +30,7 @@ import {
 //import {postMain,onMainMessage,getTransferableList} from "worker/src/lib/utils/workerLib.js"
 //import { dev } from '$app/env';
 //    import { loadConfigFromFile } from 'vite';
-let DirInfo:DirInfoType|undefined =$state(undefined)
+//let DirInfo:DirInfoType|undefined =$state(undefined)
 let geometrys:geometrysType = $state([])
 let stopTicker = $state(false) 
 let showMenu = $state(false) 
@@ -185,7 +185,7 @@ onMount(async () => {
       solidControlConfig.title = pkgOpt.name
     }
   }
-  DirInfo =createDirInfo(rootUrl)// {path:rootUrl,remote:{baseUrl:rootUrl}}
+  //DirInfo = createDirInfo(rootUrl)// {path:rootUrl,remote:{baseUrl:rootUrl}}
   //const name =(window.location.hash.slice(1)||"/src/index.js") 
   //const u = new URL(name,rootUrl)
 
@@ -291,8 +291,8 @@ onMount(async () => {
 
   }) 
   w.postMessage(initOpt) 
-   
-    if (DirInfo.DirHandle)
+   /*
+  if (DirInfo.DirHandle)
     DirInfo.DirHandle = Object.assign(DirInfo.DirHandle,{ async files() {
       return new Promise((resolve ,reject)=>{
          w.postMessage({files:true})
@@ -312,7 +312,27 @@ onMount(async () => {
       })
      
     }})//?.files = ()
+    */
 });
+async function files() {
+  const w = await getWorker()
+  return new Promise<any[]>((resolve ,reject)=>{ 
+    const t =setTimeout(() => {
+      reject('time out')
+        w.removeEventListener('message',getList)
+    }, 3000);
+    const getList = (e:MessageEvent)=>{
+      if (e.data.files){
+        
+        w.removeEventListener('message',getList)
+        resolve(e.data.files)
+        clearTimeout(t)
+      }
+    }
+    w.addEventListener('message',getList) 
+    w.postMessage({files:true})
+  })  
+}
 function switchView(direction:string) {
   if (direction==="camera"){ 
     solidControlConfig.isOrthographic = toggleCamera()==='Orthographic'
@@ -356,8 +376,10 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
 {#if showMenu}
 <Camera {Clickhandle}   ></Camera>
    <DownMenu  DownTarGz={async (name)=>{
-    if (DirInfo)
-      return downloadOpfsAsTarGz(DirInfo,name)
+    //if (DirInfo)
+    const f = await files()
+    console.log(f)
+      return downloadOpfsAsTarGz(f,name)
    }}
     title = {solidControlConfig.title||"SolidJScad"} {DownHandle}
   >
