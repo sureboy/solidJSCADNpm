@@ -12,6 +12,7 @@ import { StorageAdapter } from 'worker/src/lib/storage-adapter/adapter.ts';
 import {parseError} from 'worker/src/lib/utils/parseError';
 import {postMain,onMainMessage,getTransferableList} from 'worker/src/lib/utils/workerLib.ts';  
 //import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
+import { pickPostMessageSafe } from 'worker/src/lib/function/pickPostMessageSafe.ts';
 const includeImport:{[key:string]:string} = {}
 const defaultOption:{
   list:string[],
@@ -23,6 +24,7 @@ const defaultOption:{
   mod:{},
   //dist:new Map<string,any[]>()
 }
+ 
 let DirInfo:StorageAdapter|undefined = undefined
 const globalOption:{
   baseUrl?:string
@@ -104,11 +106,22 @@ const errHandle =async (e:Error)=>{
 }
 onMainMessage(async (event) => { 
   if (event.option){
+    //console.log(event.option)
     defaultOption.option =Object.assign(defaultOption.option,event.option) 
   } 
   if (event.reload){
     defaultOption.option={}
   }
+  /*
+  if (event.optFunction){
+    let fn = defaultOption.option;
+    (event.optFunction as string[]).forEach(v=>{
+      fn = fn[v]
+    });
+    (fn as Function)()
+    postMain({ option:defaultOption.option  }) 
+
+  }*/
   if (event.files){
     const files:any[] = []
     for (let name of objUrlMap.values()){
@@ -153,7 +166,11 @@ onMainMessage(async (event) => {
         }
       }) 
       //const list = [...fnlistSet]
-      postMain({list:defaultOption.list ,option:defaultOption.option,tag:event.tag||""})  
+      postMain({
+        list:defaultOption.list ,
+        option:pickPostMessageSafe(defaultOption.option),
+        //tag:event.tag||""
+      })  
     }catch(e){
       errHandle(e as Error)
       
@@ -163,7 +180,7 @@ onMainMessage(async (event) => {
   if (  event.tag) { 
     try{
       let tag = event.tag as string
-      console.log(tag,defaultOption.list)
+      //console.log(tag,defaultOption.list)
       if (!defaultOption.list.includes(tag)){
         if (!defaultOption.list.includes("main"))
           tag = defaultOption.list[0]
@@ -179,15 +196,15 @@ onMainMessage(async (event) => {
       }
       //let index = 0
       //console.log(db)
-      await getCsgObjArray(db,async (msg: any)=>{
-        //console.log(msg)
-        if (!msg.index)return; 
-        let transfer:Transferable[] = []
-        msg.tag = tag
-        //msg.main = main
+      await getCsgObjArray(db,tag,async (msg: any)=>{ 
+        //if (!msg){
+        //  return
+        //}; 
+        //msg = pickPostMessageSafe(msg)
+        let transfer:Transferable[] = [] 
         getTransferableList(msg,transfer)
-        postMain(msg,transfer)
-        
+        //msg.tag = tag
+        postMain(msg,transfer) 
       })
     }catch(e){
       errHandle(e as Error)

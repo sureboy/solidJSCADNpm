@@ -3,7 +3,7 @@
 import DownMenu from "#lib/components/DownMenu.svelte"; 
 import { Canvas } from '@threlte/core'
 import Menu from '#lib/components/Menu.svelte'   
-import { csg2Geo } from "#lib/function/csg2Three.js"; 
+import { csg2Geo,type csgObj } from "#lib/function/csg2Three.js"; 
 import { onMount } from 'svelte'; 
 import {  Vector3,WebGLRenderer } from 'three';
 import OrthoScene,{
@@ -12,7 +12,7 @@ import OrthoScene,{
   type geometrysType}  from '#lib/components/OrthoScene.svelte'; 
 //import DownMenu from "#lib/components/DownMenu.svelte"; 
 import Camera,{toggleCamera}  from "#lib/components/Camera.svelte";
-import MainMenu ,{moduleInit} from "#lib/components/MainMenu.svelte";  
+import MainMenu ,{moduleInit,setOptionBtn} from "#lib/components/MainMenu.svelte";  
 //import Exchange,{QRCodeHandle } from '#lib/components/Exchange.svelte';  
 import {type ThrelteContext } from '@threlte/core'
 //import tsBlankSpace from "ts-blank-space";
@@ -91,7 +91,7 @@ const setMaxSize = (geometry:BufferGeometry)=>{
     solidControlConfig.GridSize  = Math.ceil(helpSize )+1 
   } 
 }
-const updateGeometrys = (data:any)=>{
+const updateGeometrys = (data:{tag:string}&csgObj)=>{
   //console.log("update",data)
   const geo = csg2Geo(data,{} )
   if (geo){ 
@@ -126,7 +126,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
       fileName?:string,
       source?:string,
       fileText?:string}[])) {
-      console.log(v)
+      //console.log(v)
       text+=v.source+'\r\n';
       //const _p = document.createElement('p')
       if (v.fileName){
@@ -145,8 +145,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
         const _p = document.createElement('p')
         _p.textContent = v.source||""
         errHtml.append(document.createElement("br"),_p)
-      }
-      
+      } 
     }
     text += files.join("\r\n")
   }  
@@ -205,23 +204,24 @@ onMount(async () => {
     } 
     //console.log(e)
     const newData =  e.data;
-    if (newData.index){ 
+    if (newData.tag){ 
       updateGeometrys(newData)
     }
     if (newData.list){ 
       //console.log(newData)
       moduleInit( 
       { get geometrys() { return geometrys; }, 
-        Clickhandle:( v: string|{ [k: string]: any;},e: boolean)=>{
+        Clickhandle:( v: string ,e: boolean)=>{
           //console.log("runEvent",value)
           //console.log(e)
+          /*
           if (typeof v!=="string"){
             getWorker().then(w=>{
               geometrys = []
               w.postMessage({tag:window.localStorage.getItem("main")||"main",option:v})
             })
             return
-          } 
+          } */
           if (e){
             (()=>{
               //const i = value.indexOf('?')
@@ -241,9 +241,9 @@ onMount(async () => {
               if (window.localStorage.getItem("main") !== v){
                 window.localStorage.setItem("main",v  )
               } 
-              getWorker().then(w=>{
-                w.postMessage({tag:v})
-              })
+              //getWorker().then(w=>{
+              w.postMessage({tag:v})
+              //})
               //runEvent(value)
             })()
           }else{
@@ -258,8 +258,17 @@ onMount(async () => {
         //key:"",
         //path:"test",
         list:newData.list,
-        option:newData.option
+        //option:newData.option
       } ) 
+    }
+    if (newData.option){
+      setOptionBtn(newData.option,(option:any)=>{
+        //getWorker().then(w=>{
+        geometrys = []
+        console.log(option)
+        w.postMessage({tag:window.localStorage.getItem("main")||"main",option})
+        //})
+      })
     }
     if (newData.start){
       if (errHtml) errHtml.innerHTML=""

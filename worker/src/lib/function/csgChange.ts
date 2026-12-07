@@ -6,6 +6,8 @@
 //import modeling from "@jscad/modeling";
 //const { geom3 } = modeling.geometries;
 //const { geom3 } = modeling.geometries;
+import { pickPostMessageSafe } from '#lib/function/pickPostMessageSafe.ts';
+
 type Geo = Geom3|Geom2|Path2|RawGeometry   |Promise<RawGeometry>
 interface Geom3 {
   polygons: Array<{ vertices: number[][] }>;
@@ -73,7 +75,7 @@ type BackMessage =
   | { end: true }
   | { errMsg: string }
  
-  | ({ index: number } & (ConvertResult|{[k:string]:any}) )
+  | (  (ConvertResult|{[k:string]:any}) )
   | { options: unknown })
   // & {[key:string]:any};
 
@@ -132,7 +134,7 @@ const geometries = {
 /**
  * 递归遍历 db（支持嵌套数组），对每个非数组元素调用 getCsgObj 并通过 back 回调
  */
-export const getCsgObjArray =async (db:  Geo[]|Geo, back: BackCallback) => {
+export const getCsgObjArray =async (db:  Geo[]|Geo,tag:string, back: BackCallback) => {
   const arrayReturn =async (v: Geo[]|Geo , fn: (item: Geo ) =>Promise<void>)=> {
     if (Array.isArray(v)) {
       for (let _v of v){ 
@@ -146,17 +148,21 @@ export const getCsgObjArray =async (db:  Geo[]|Geo, back: BackCallback) => {
 
   try {
     //await back({ start: true });
-    let index = 1;
+    //let index = 1;
     await arrayReturn(db,async (v) => {
-      const result =await getCsgObj(v,index, back);
+      const result =await getCsgObj(v);
       if (result){
-        await back(Object.assign({index},result) );
-        index++;
-      }      
+        await back(Object.assign(result,{tag}));
+        //index++;
+      }   else{
+        //if (v)
+        await back( pickPostMessageSafe(v) as any );
+      }   
     });
     //await back({ end: true });
   } catch (e) {
-    await back({ errMsg: e?.toString() ?? "unknown error" });
+    //console.error(e)
+    await back({ err: e?.toString() ?? "unknown error" });
   }
 };
 
@@ -166,7 +172,7 @@ export const getCsgObjArray =async (db:  Geo[]|Geo, back: BackCallback) => {
  * @param back 可选回调，用于报告无法识别的对象或错误
  * @returns 转换后的数据，若出错则返回 undefined
  */
-export const getCsgObj =async (v:  Geo,index:number, back?: BackCallback):Promise<ConvertResult | undefined> => {
+export const getCsgObj =async (v:  any ):Promise<ConvertResult | undefined> => {
   try {
     if (geometries.geom3.isA(v)) {
       return CSG2Vertices(v);
@@ -191,8 +197,8 @@ export const getCsgObj =async (v:  Geo,index:number, back?: BackCallback):Promis
       return undefined;
     }
   } catch (e) {
-   
-      await back?.({ errMsg: e?.toString() ?? "unknown error", end: true });
+    console.error(e)
+    //  await back?.({ errMsg: e?.toString() ?? "unknown error", end: true });
     
     return undefined;
   }

@@ -11,9 +11,9 @@ let solidName:HTMLElement;
 export const moduleInit = (
   opt:{  
     geometrys:geometrysType,
-    Clickhandle?:(value: string|{ [k: string]: any;},show: boolean )=>void,
+    Clickhandle?:(value: string ,show: boolean )=>void,
     list:string[], 
-    option?:{[k:string]:any}, 
+    //option?:{[k:string]:any}, 
   })=>{ 
   if (menu)menu.innerHTML=""   
   if (solidName)solidName.textContent = "main"
@@ -62,6 +62,7 @@ export const moduleInit = (
     }}) 
     menu.appendChild(box)
   }) 
+  /*
   if (opt.option){
     const btn = tmpDiv.cloneNode(true) as HTMLButtonElement
     btn.onclick = (e)=>{
@@ -77,9 +78,27 @@ export const moduleInit = (
     btn.textContent = "Option";
     menu.appendChild(btn)
   }
-  
+  */
  
   //menu.append(tmpDiv)
+}
+export const setOptionBtn = (option:any,Clickhandle:Function)=>{
+  if (menu.lastElementChild?.id === "Option"){
+    menu.removeChild(menu.lastElementChild)
+  }
+  const btn = tmpDiv.cloneNode(true) as HTMLButtonElement
+  btn.onclick = (e)=>{
+    console.log(option) 
+    ShowSubmit(getDialogDiv(),option,(db)=>{ 
+      //console.log(Object.keys(option),Object.keys(db))
+      Clickhandle(db ) 
+      closeModal()    
+    })
+    openModal()
+  }
+  btn.id = "Option"
+  btn.textContent = "Option";
+  menu.appendChild(btn)
 }
 </script>
 <script lang="ts">

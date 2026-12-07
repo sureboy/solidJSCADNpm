@@ -48,7 +48,7 @@ function getMainFieldFromCommentKey(commentKey: string): string {
 }
 
 
-export const ShowSubmit = (content:HTMLDivElement,db:any,hand:(db:any)=>void)=>{ 
+export const ShowSubmit = (content:HTMLDivElement,db:any,hand:(_db:any)=>void)=>{ 
   jsonToForm(db ,content)  
   const btn = document.createElement('button');
   btn.textContent = '确定';
@@ -167,12 +167,19 @@ function renderArrayAsSelect(
         option.value = String(index);
         option.textContent = formatOptionLabel(item);
         option.dataset.rawValue = JSON.stringify(item);
-        if (comment   && Object.is(item, comment)) {
+        if (comment && Object.is(item, comment)) {
             option.selected = true;
         }
         select.appendChild(option);
     });
-
+    /*
+    select.onchange=(e)=>{
+        if (select.value){
+            let index = Number(select.value);
+            [data[0], data[index]] = [data[index], data[0]];
+        }
+        // console.log(e,select.value)
+    }*/
     div.appendChild(select);
     container.appendChild(div);
 }
@@ -329,7 +336,7 @@ function renderObject(obj: JsonObject, container: HTMLElement, basePath: string)
             fieldset.appendChild(nestedContainer);
             fieldContainer.appendChild(fieldset);
         } else {
-             const range = typeof value === 'number' ? parseRangeFromComment(comment) : undefined;
+            const range = typeof value === 'number' ? parseRangeFromComment(comment) : undefined;
             renderPrimitive(
                 value,
                 typeof value as 'string' | 'number' | 'boolean', 
@@ -466,20 +473,33 @@ export function collectFormData(rootContainer: HTMLElement): any {
         }
         setValueByPath(result, path, value);
     });
+ 
     const selects = rootContainer.querySelectorAll<HTMLSelectElement>(
         'select[data-path][data-type="array"]'
     );
     selects.forEach(select => {
         const path = select.getAttribute('data-path');
         if (!path) return;
+        const arrayList = []
+        for (let _opt of select.options){
+            console.log(_opt.value)
+            if (_opt.value)
+                arrayList.push(JSON.parse(_opt.dataset.rawValue ?? 'null'));
+        }
+        if (select.value){
+            let index = Number(select.value);
+            [arrayList[0], arrayList[index]] = [arrayList[index], arrayList[0]];
+        }
+        setValueByPath(result, path, arrayList); 
+        /*
         const opt = select.selectedOptions[0];
         if (!opt || opt.value === '') {
             setValueByPath(result, path, '');        // 未选 → 空数组
         } else {
             const raw = JSON.parse(opt.dataset.rawValue ?? 'null');
             setValueByPath(result, path, raw);     // 选中 → 单元素数组
-        }
-    });
+        }*/
+    }); 
     // 收集数组字段 textarea
     const textareas = rootContainer.querySelectorAll<HTMLTextAreaElement>('textarea[data-path][data-type="array"]');
     textareas.forEach(textarea => {

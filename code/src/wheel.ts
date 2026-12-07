@@ -1,13 +1,17 @@
 //wheel.ts
 import modeling from "@jscad/modeling";
 const { geom3 } = modeling.geometries;
-//import modeling from './lib/modeling.esm.js'
+import {speedChanger} from './speedChangerData.ts'
 import {gear} from './gear.ts' 
-export const DefaultOpt = {
-  miniWheelopt : {
+const defaultWheelOpt = JSON.stringify({
    gA: { sun: 7, plant: 29, ring: 65, modul: 0.7 },
    gB: { sun: 13, plant: 29, ring: 71, modul: 0.6 }
-  } ,
+  })
+export const DefaultOpt = {
+  Wheelopt : [defaultWheelOpt] ,
+  //Wheelopt:defaultWheelOpt,
+  //Wheelopt:[],
+
   height : 4, 
   width : 2,
   heightSlit : 0.8 ,
@@ -27,9 +31,27 @@ const unionReturn = (...csg:any)=> csg.map((c:any)=>{
   }
   return c
 })
+export const  reloadWheelOpt = (opt:any={})=>{
+  //Object.assign(DefaultOpt,opt.DefaultOpt||{})
+  DefaultOpt.Wheelopt = [defaultWheelOpt]
+  speedChanger.getSpeed((db:any)=>{
+      if ( 
+          Math.abs(db.ii3)>50
+          // && db.gA.modul !== db.gB.modul
+          //db.gA.ring<db.gB.ring 
+          // Math.abs(db.ab)>0.05
+          && DefaultOpt.Wheelopt.length<20
+      ){
+          DefaultOpt.Wheelopt.push(JSON.stringify(db))
 
+      }                
+  })
+  return {option:{DefaultOpt}}
+
+}
 export const sunB = (opt:any={})=>{
-  const {miniWheelopt,height ,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height ,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const miniWheelopt =JSON.parse(Wheelopt[0])
   const h = height+heightSlit/2
   const g = gear.getGear({bohrung : 0,
     height:h ,
@@ -42,7 +64,8 @@ export const sunB = (opt:any={})=>{
 }
 export const sunA = (opt:any={})=>{
   //console.log("sun",opt.DefaultOpt.miniWheelopt.gA)
-  const {o,miniWheelopt,height,heightSlit,slit}=Object.assign({o:2.2,...DefaultOpt},opt.DefaultOpt||{})
+  const {o,Wheelopt,height,heightSlit,slit}=Object.assign({o:2.2,...DefaultOpt},opt.DefaultOpt||{})
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   //console.log("sun",miniWheelopt,opt.DefaultOpt)
   const baseR = miniWheelopt.gA.modul*miniWheelopt.gA.sun/2+miniWheelopt.gA.modul*2 
 
@@ -93,12 +116,13 @@ const boFix = (o=5)=>{
 }; 
 export const plantGroup = (opt:any={})=>{
     const {heightSlit,
-    miniWheelopt,height,slit,plantO,spielA,spielB 
+    Wheelopt,height,slit,plantO,spielA,spielB 
   }=Object.assign({},DefaultOpt,(opt.DefaultOpt||{spielA :0.2,spielB : 0}) );
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   const r = (miniWheelopt.gA.sun + miniWheelopt.gA.plant)/2 * miniWheelopt.gA.modul
   const pie = gear.PI2/3
   const p =  plant(opt)
-  test
+  //test
   return unionReturn(
     ...modeling.transforms.translate([...gear.pol_zu_kart([r,pie*0])] as any,p),
     ...modeling.transforms.translate([...gear.pol_zu_kart([r,pie*1])] as any,p),
@@ -107,8 +131,9 @@ export const plantGroup = (opt:any={})=>{
 }
 const plant = ( opt:any={spielA :0.2,spielB : 0})=>{  
   const {heightSlit,
-    miniWheelopt,height,slit,plantO,spielA,spielB 
+    Wheelopt,height,slit,plantO,spielA,spielB 
   }=Object.assign(DefaultOpt,(opt.DefaultOpt||{spielA :0.2,spielB : 0}) );
+    const miniWheelopt = JSON.parse(Wheelopt[0])
   if (miniWheelopt.gA.plant*miniWheelopt.gA.modul > miniWheelopt.gB.plant*miniWheelopt.gB.modul){
     return modeling.transforms.translateZ(height*2+heightSlit ,modeling.transforms.mirrorZ([
       modeling.colors.colorize([1,0,0,1], gear.getGear({
@@ -143,7 +168,8 @@ const plant = ( opt:any={spielA :0.2,spielB : 0})=>{
 }
 export const ringA = (opt:any={})=>{
 
-  const {miniWheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   const minWidth = 1;
   const ringAr =  miniWheelopt.gA.ring*miniWheelopt.gA.modul/2+miniWheelopt.gA.modul+slit; 
   const Ring = gear.getRing({
@@ -190,7 +216,8 @@ export const ringA = (opt:any={})=>{
     modeling.transforms.translateZ(height,rss)]))
 }
 export const ringB = (opt:any={})=>{
-  const {miniWheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   //getRingAr();
   const ringAr = miniWheelopt.gA.ring*miniWheelopt.gA.modul/2+miniWheelopt.gA.modul+slit
   const rAr =ringAr+width+slit;
@@ -320,8 +347,9 @@ export const ringB = (opt:any={})=>{
 }
 
 export const ringBCap = (opt:any={})=>{
-  const {miniWheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
 //getRingAr();
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   const ringAr = miniWheelopt.gA.ring*miniWheelopt.gA.modul/2+miniWheelopt.gA.modul+slit
   //const ringAr = getRingAr()
   const rAr =ringAr + width+slit*2
@@ -401,7 +429,8 @@ export const ringBCap = (opt:any={})=>{
   ]
 };
 const ringBLib = (t=0,opt:any={})=>{
-  const {miniWheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height,slit,width,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   const {polygon} = modeling.primitives
   const ringAr = miniWheelopt.gA.ring*miniWheelopt.gA.modul/2+miniWheelopt.gA.modul+slit
   const rAr =ringAr+width+slit;
@@ -458,7 +487,8 @@ const ringBLib = (t=0,opt:any={})=>{
 
 export const ringPlantFix = (opt:any={})=>{ 
   
-  const {miniWheelopt,height,slit,width,heightSlit,plantO}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height,slit,width,heightSlit,plantO}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   const ringAr = miniWheelopt.gA.ring*miniWheelopt.gA.modul/2+miniWheelopt.gA.modul+slit
   const rAr =ringAr + width+slit*2
   const rAr_ = rAr+width;  
@@ -503,7 +533,8 @@ export const ringPlantFix = (opt:any={})=>{
 
 const   ringPlantFixBase = (opt:any)=>{
   //const o = 5;
-  const {miniWheelopt,height,slit,width,heightSlit,plantO}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const {Wheelopt,height,slit,width,heightSlit,plantO}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+  const miniWheelopt = JSON.parse(Wheelopt[0])
   const p = boFix(plantO)
   const pie = gear.PI2/3 
   const r = (miniWheelopt.gA.sun+miniWheelopt.gA.plant) /2 * miniWheelopt.gA.modul;// (this.Agear[0]+this.Agear[1])/2 * this.Agear[2]
@@ -516,8 +547,8 @@ const   ringPlantFixBase = (opt:any)=>{
 }
 export const plantFix = (opt:any)=>{ 
 
-  const {miniWheelopt,height,slit,width,heightSlit,plantO}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
-
+  const {Wheelopt,height,slit,width,heightSlit,plantO}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
+const miniWheelopt = JSON.parse(Wheelopt[0])
   const p = boFix(plantO*0.95)
   const r =(miniWheelopt.gA.sun+miniWheelopt.gA.plant) /2 * miniWheelopt.gA.modul;// (this.Agear[0]+this.Agear[1])/2 * this.Agear[2]
   const pie = gear.PI2/3
