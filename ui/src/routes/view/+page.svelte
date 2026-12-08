@@ -187,6 +187,16 @@ onMount(async () => {
   //DirInfo = createDirInfo(rootUrl)// {path:rootUrl,remote:{baseUrl:rootUrl}}
   //const name =(window.location.hash.slice(1)||"/src/index.js") 
   //const u = new URL(name,rootUrl)
+  const tag:string[] = []
+  if (window.localStorage.length===0){
+    tag.push("main")
+  }else{
+    for (let k =0;k<window.localStorage.length;k++){
+      const t = window.localStorage.key(k)
+      if (t)
+        tag.push(t)
+    }
+  }
 
   const initOpt = {
     remote:{
@@ -194,7 +204,7 @@ onMount(async () => {
       //rootUrl,
     },
     name:"."+rootUrl.slice(rootUrl.lastIndexOf("/")),
-    tag:window.localStorage.getItem("main")||"main"
+    tag 
   } 
   //console.log(initOpt)
   const w = await getWorker((e:any)=>{
@@ -212,47 +222,32 @@ onMount(async () => {
       moduleInit( 
       { get geometrys() { return geometrys; }, 
         Clickhandle:( v: string ,e: boolean)=>{
-          //console.log("runEvent",value)
-          //console.log(e)
-          /*
-          if (typeof v!=="string"){
-            getWorker().then(w=>{
-              geometrys = []
-              w.postMessage({tag:window.localStorage.getItem("main")||"main",option:v})
-            })
-            return
-          } */
+          //let tag = (window.localStorage.getItem("main") ||"").split(",")
           if (e){
+            window.localStorage.setItem(v,"show"  );
             (()=>{
-              //const i = value.indexOf('?')
-              //let v = v
-              //if (i===-1){
+              
               for (const g of geometrys){
                 if (g.tag ===v){
                   g.show = true
                   return
                 }
               }
-              //}else{
-              //  v = value.slice(0,i)
-                //geometrys = [] 
-
-              //} 
-              if (window.localStorage.getItem("main") !== v){
-                window.localStorage.setItem("main",v  )
-              } 
-              //getWorker().then(w=>{
-              w.postMessage({tag:v})
-              //})
-              //runEvent(value)
+              
+               
+              
+               
+              w.postMessage({tag:[v] }) 
             })()
           }else{
+            window.localStorage.removeItem(v)
             for (const g of geometrys){
               if (g.tag ===v){
                 g.show=false
                 return
               }
             }
+            
           }          
         },
         //key:"",
@@ -265,8 +260,14 @@ onMount(async () => {
       setOptionBtn(newData.option,(option:any)=>{
         //getWorker().then(w=>{
         geometrys = []
-        console.log(option)
-        w.postMessage({tag:window.localStorage.getItem("main")||"main",option})
+        //console.log(option)
+        const tag:string[] = []
+        for (let k =0;k<window.localStorage.length;k++){
+          const t = window.localStorage.key(k)
+          if (t)
+            tag.push(t)
+        }
+        w.postMessage({tag,option})
         //})
       })
     }
@@ -287,14 +288,17 @@ onMount(async () => {
       
       if (!showMenu) showMenu = true
       //eventSource?.close();
-      stopTicker=true
-      const dom = document.getElementsByName(newData.end)
-      for (let [i,el] of dom.entries()){
-        if (el instanceof HTMLInputElement) {
-          el.checked=true
-          break
+      stopTicker=true;
+      (newData.end as string[]).forEach(tag=>{
+        const dom = document.getElementsByName(tag)
+        for (let [i,el] of dom.entries()){
+          if (el instanceof HTMLInputElement) {
+            el.checked=true
+            return
+          }
         }
-      }
+      })
+
       //console.log("end",dom)
     }
 

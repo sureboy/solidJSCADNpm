@@ -30,7 +30,9 @@ export const moduleInit = (
           opacity_comment:"range:0.1~1.0",...meshOpt},(db)=>{ 
           //console.log(db); 
           //if (!db.color )return;
-          meshOpt.color_comment = db.color
+          const color= db.color[0]||undefined
+          //if (!color )return;
+          meshOpt.color_comment = color ||""
           meshOpt.opacity = db.opacity||1
           meshOpt.transparent = db.transparent || false; 
           Object.assign(meshOpt.position,db.position);
@@ -38,9 +40,9 @@ export const moduleInit = (
             for (let g of opt.geometrys){
               if (g.tag===v){
                 g.position = Object.assign(g.position||{},db.position) 
-                if (!db.color)return;
+                //if (!color)return;
                 const m = new MeshStandardMaterial({
-                  color:db.color,
+                  color,//:db.color,
                   opacity:db.opacity,
                   transparent:db.transparent
                 })  

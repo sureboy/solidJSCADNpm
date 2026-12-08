@@ -408,7 +408,7 @@ function renderPrimitive(
         div.appendChild(input);
         // checkbox 无法使用 placeholder，注释已显示在 label 中
     } else {
-input = document.createElement('input');
+        input = document.createElement('input');
         input.type = type === 'number' ? 'number' : 'text';
         input.id = id;
         input.value = value?.toString() ?? '';
@@ -482,14 +482,15 @@ export function collectFormData(rootContainer: HTMLElement): any {
         if (!path) return;
         const arrayList = []
         for (let _opt of select.options){
-            console.log(_opt.value)
-            if (_opt.value)
+            //console.log(_opt.value)
+            //if (_opt.value)
+            if (_opt.selected){
+                arrayList.unshift(JSON.parse(_opt.dataset.rawValue ?? 'null'))
+            }else{
                 arrayList.push(JSON.parse(_opt.dataset.rawValue ?? 'null'));
+            }
         }
-        if (select.value){
-            let index = Number(select.value);
-            [arrayList[0], arrayList[index]] = [arrayList[index], arrayList[0]];
-        }
+ 
         setValueByPath(result, path, arrayList); 
         /*
         const opt = select.selectedOptions[0];

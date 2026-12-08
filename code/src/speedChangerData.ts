@@ -33,11 +33,14 @@ export const  wheelConfig = (opt={})=>{
       return Math.abs(b.gA.plantk)-Math.abs(a.gA.plantk)
   }).slice(list.length-20).map(v=>{return {gA:v.gA,gB:v.gB,ii:v.ii3}})}]
 }*/
+export type gearType = {
+    sun:number,plant:number,ring:number,plantk:number,modul:number
+}
 export const speedChanger =  {    
     //Agear:{sun:10,plant:26,mode:0.6},
     //Bgear:{sun:11,plant:25,mode:0.6} ,
     PI2:Math.PI*2,
-    getGear(hand:Function,min=17,max=40,n_p=3){
+    getGear(hand:(g:gearType)=>void,min=17,max=40,n_p=3){
         for (let sun = min;sun<=max;sun++){
             for (let plant = sun;plant<= max;plant++){
                 let ring = sun+plant*2
@@ -46,9 +49,9 @@ export const speedChanger =  {
                 if (plantk <0 )continue
                 if (calculateGCD(sun>plant?[sun,plant]:[plant,sun])!==1)continue
                 if (calculateGCD([ring,plant] )!==1)continue
-                let modul = 5;
+                let modul = 0.5;
                 //if (calculateGCD([ring,sun] )!==1)continue
-                for (;modul<11;modul++ )
+                for (;modul<1.1;modul+=0.1 )
                     hand({sun,plant,ring,plantk,modul })
                 
                    // console.log(s,p,r)
@@ -57,7 +60,7 @@ export const speedChanger =  {
     },
     getSpeed(hand:Function,x = 10000,min=5,max=30){ 
         //const gearList = []
-        this.getGear((gA:any)=>{
+        this.getGear((gA:gearType)=>{
             const centerRA = (gA.sun+gA.plant)/2 * gA.modul
 
             const radSunA = this.PI2 *((gA.sun*gA.modul)/2)
@@ -72,7 +75,7 @@ export const speedChanger =  {
             const radPlanetA_= this.PI2/ plantAi
             //const k1 = gA.ring/gA.sun
             //const z1A=(gA.sun *x )/(gA.sun+gA.ring)
-            this.getGear((gB:any)=>{
+            this.getGear((gB:gearType)=>{
                 if (gA.ring === gB.ring   )return 
                 
                 const  centerRB = (gB.sun+gB.plant)/2 * gB.modul

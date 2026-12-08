@@ -104,6 +104,30 @@ const errHandle =async (e:Error)=>{
   //fetch("/err",{method:"POST",body:err})
   console.error(e)
 }
+const runFunction =async (tag:string)=>{
+  try{ 
+    let db = defaultOption.mod[ tag ](defaultOption.option)
+    if (db.then){
+      db = await db
+    }
+    //let index = 0
+    //console.log(db)
+    await getCsgObjArray(db,tag,async (msg: any)=>{ 
+      //if (!msg){
+      //  return
+      //}; 
+      //msg = pickPostMessageSafe(msg)
+      let transfer:Transferable[] = [] 
+      getTransferableList(msg,transfer)
+      //msg.tag = tag
+      postMain(msg,transfer) 
+    })
+  }catch(e){
+
+    errHandle(e as Error)
+    //console.error(e)
+  }
+}
 onMainMessage(async (event) => { 
   if (event.option){
     //console.log(event.option)
@@ -178,39 +202,23 @@ onMainMessage(async (event) => {
   }
 
   if (  event.tag) { 
-    try{
-      let tag = event.tag as string
+    let t:string[]=[]
+    for (let tag of (event.tag as string[]) ){ 
       //console.log(tag,defaultOption.list)
       if (!defaultOption.list.includes(tag)){
-        if (!defaultOption.list.includes("main"))
-          tag = defaultOption.list[0]
-        else
-          tag = "main"
-      } 
-      //Object.assign(opt,defaultOption.option)
-      //console.log(list) 
-     
-      let db = defaultOption.mod[ tag ](defaultOption.option)
-      if (db.then){
-        db = await db
-      }
-      //let index = 0
-      //console.log(db)
-      await getCsgObjArray(db,tag,async (msg: any)=>{ 
-        //if (!msg){
-        //  return
-        //}; 
-        //msg = pickPostMessageSafe(msg)
-        let transfer:Transferable[] = [] 
-        getTransferableList(msg,transfer)
-        //msg.tag = tag
-        postMain(msg,transfer) 
-      })
-    }catch(e){
-      errHandle(e as Error)
-      //console.error(e)
+        continue 
+      }  
+      await runFunction(tag) 
+       t.push(tag)
     }
-    postMain({end:event.tag})
+    
+    if (t.length===0){
+      let tag = defaultOption.list.includes("main") ?"main":defaultOption.list[0]
+      await runFunction(tag) 
+      t.push(tag)
+    }
+    
+    postMain({end:t})
     //console.log(mod,mod['bottom']() )
   }
 })

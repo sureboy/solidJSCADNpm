@@ -1,7 +1,7 @@
 //wheel.ts
 import modeling from "@jscad/modeling";
 const { geom3 } = modeling.geometries;
-import {speedChanger} from './speedChangerData.ts'
+import {speedChanger } from './speedChangerData.ts'
 import {gear} from './gear.ts' 
 const defaultWheelOpt = JSON.stringify({
    gA: { sun: 7, plant: 29, ring: 65, modul: 0.7 },
@@ -31,7 +31,7 @@ const unionReturn = (...csg:any)=> csg.map((c:any)=>{
   }
   return c
 })
-export const  reloadWheelOpt = (opt:any={})=>{
+const  reloadWheelOpt = ()=>{
   //Object.assign(DefaultOpt,opt.DefaultOpt||{})
   DefaultOpt.Wheelopt = [defaultWheelOpt]
   speedChanger.getSpeed((db:any)=>{
@@ -49,6 +49,7 @@ export const  reloadWheelOpt = (opt:any={})=>{
   return {option:{DefaultOpt}}
 
 }
+reloadWheelOpt()
 export const sunB = (opt:any={})=>{
   const {Wheelopt,height ,heightSlit}=Object.assign({},DefaultOpt,opt.DefaultOpt||{})
   const miniWheelopt =JSON.parse(Wheelopt[0])
@@ -124,9 +125,9 @@ export const plantGroup = (opt:any={})=>{
   const p =  plant(opt)
   //test
   return unionReturn(
-    ...modeling.transforms.translate([...gear.pol_zu_kart([r,pie*0])] as any,p),
-    ...modeling.transforms.translate([...gear.pol_zu_kart([r,pie*1])] as any,p),
-   ...modeling.transforms.translate([...gear.pol_zu_kart([r,pie*2])] as any,p)
+    modeling.transforms.translate([...gear.pol_zu_kart([r,pie*0])] as any,p),
+    modeling.transforms.translate([...gear.pol_zu_kart([r,pie*1])] as any,p),
+    modeling.transforms.translate([...gear.pol_zu_kart([r,pie*2])] as any,p)
   )
 }
 const plant = ( opt:any={spielA :0.2,spielB : 0})=>{  
@@ -153,7 +154,7 @@ const plant = ( opt:any={spielA :0.2,spielB : 0})=>{
       )
     ]))
   } 
-  return [
+  return modeling.booleans.union(
     gear.getGear({bohrung :boFix(plantO),height:height,
       modul:miniWheelopt.gB.modul,gearNum:miniWheelopt.gB.plant,
       spiel:spielA ,dif:-0.2 ,txx:heightSlit,txxEnd:heightSlit}),
@@ -164,7 +165,7 @@ const plant = ( opt:any={spielA :0.2,spielB : 0})=>{
           modul:miniWheelopt.gA.modul,gearNum:miniWheelopt.gA.plant,
           spiel:spielB ,dif:-0.2 ,txxEnd:heightSlit,txx: 2*heightSlit})
     )
-  ]
+  )
 }
 export const ringA = (opt:any={})=>{
 
