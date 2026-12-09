@@ -2,7 +2,7 @@ import { init, parse } from 'es-module-lexer';
 import tsBlankSpace from "ts-blank-space"; 
 //init
     
-type messageObj = {
+export type messageObj = {
     name:string,
     db?:ArrayBuffer | string | any
 }

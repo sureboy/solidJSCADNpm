@@ -191,6 +191,9 @@ export const createSelect = ( FileInfo: FileInfoType)=>{
 
 const selectClickHandle =async (
     select: HTMLSelectElement,FileInfo: FileInfoType)=>{
+        console.log(select)
+        return
+        /*
     if (!FileInfo.DirHandle){ 
         return
     };
@@ -228,7 +231,7 @@ const selectClickHandle =async (
             getImport(doc,k) 
         }) 
         select.appendChild(opt);
-    }
+    }*/
 }
 
 export const createPackage = (FileInfo: FileInfoType)=>{

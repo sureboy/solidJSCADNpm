@@ -6,7 +6,7 @@ import {
     OrthographicCamera,
     PerspectiveCamera, 
     WebGLRenderer,
-    Matrix4 
+    //Matrix4 
     //Matrix4
     //normalMaterial: THREE.MeshNormalMaterial;
 } from 'three';

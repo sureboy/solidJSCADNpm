@@ -225,18 +225,13 @@ onMount(async () => {
           //let tag = (window.localStorage.getItem("main") ||"").split(",")
           if (e){
             window.localStorage.setItem(v,"show"  );
-            (()=>{
-              
+            (()=>{ 
               for (const g of geometrys){
                 if (g.tag ===v){
                   g.show = true
                   return
                 }
-              }
-              
-               
-              
-               
+              } 
               w.postMessage({tag:[v] }) 
             })()
           }else{
@@ -388,7 +383,7 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
 <MainMenu show={showMenu}  ></MainMenu>
 {#if showMenu}
 <Camera {Clickhandle}   ></Camera>
-   <DownMenu  DownTarGz={async (name)=>{
+<DownMenu  DownTarGz={async (name)=>{
     //if (DirInfo)
     const f = await files()
     console.log(f)
@@ -396,7 +391,9 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
    }}
     title = {solidControlConfig.title||"SolidJScad"} {DownHandle}
   >
-   
+    <button style="height:48:px;line-height:48px;cursor: pointer;" onclick={()=>{
+      window.open("/edit.html")
+    }} >onlineEdit</button>
 </DownMenu>
 {/if}
 {#if !stopTicker}

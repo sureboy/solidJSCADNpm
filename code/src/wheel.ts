@@ -16,7 +16,7 @@ export const DefaultOpt = {
   width : 2,
   heightSlit : 0.8 ,
   slit : 0.2,
-  plantO:9,
+  plantO: 1,//9,
   spielA :0.2,
   spielB : 0
 }

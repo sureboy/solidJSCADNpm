@@ -3,7 +3,7 @@ import {
   handleCurrentMsg,
   getCurrent,
   objUrlMap,
-  //type currentObj
+  type messageObj
 } from 'worker/src/lib/function/ImportParser'
 import {getCsgObjArray} from 'worker/src/lib/function/csgChange' 
 import {createStorage} from 'worker/src/lib/storage-adapter/factory'
@@ -13,48 +13,90 @@ import {parseError} from 'worker/src/lib/utils/parseError';
 import {postMain,onMainMessage,getTransferableList} from 'worker/src/lib/utils/workerLib.ts';  
 //import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 import { pickPostMessageSafe } from 'worker/src/lib/function/pickPostMessageSafe.ts';
-const includeImport:{[key:string]:string} = {}
+//const includeImport:{[key:string]:string} = {}
 const defaultOption:{
   list:string[],
-  option:{[key:string]:any},name:string,mod:{[key:string]:any}} = {
+  option:{[key:string]:any},
+  index?:string,
+  mod:{[key:string]:any}} = {
   //main:"main",
   list:[],
   option:{},
-  name:"./index.js",
+  //name:"./index.js",
   mod:{},
   //dist:new Map<string,any[]>()
 }
- 
-let DirInfo:StorageAdapter|undefined = undefined
-const globalOption:{
+const updateCode = (msg:messageObj)=>{
+  if (!msg)return 
+  handleCurrentMsg(msg,postMsg)
+  if (defaultOption.index)start(defaultOption.index)
+  global.DirInfo?.writeFile(msg.name,msg.db)
+}
+//let DirInfo:StorageAdapter|undefined = undefined
+const global:{
   baseUrl?:string
-  option:{[k:string]:any}
+  option:{[k:string]:any},
+  DirInfo?:StorageAdapter,
+  channeldb?:BroadcastChannel,
+  includeImport?:{[key:string]:string}
   //DirHandle?:DirInfoType
 } = {
-  option:{}
-}
-
-fetch("/lib/include_import.json").then(r=>{
-  if (r.ok){
-    r.json().then(db=>{
-      Object.assign(includeImport,db)
+  channeldb:(()=>{const channel = new BroadcastChannel( "edit" )
+    channel.addEventListener("message",(e:MessageEvent<{
+      type:string,
+      msg:messageObj
+    }>)=>{ 
+      switch (e.data.type){
+        case "update": 
+          updateCode(e.data.msg);
+          return;
+        case "read": 
+          getCurrent(e.data.msg?.name).then(c=>{
+            e.data.msg!.db =c.db
+            channel.postMessage(e.data)
+          })
+          return
+        case "init":
+          if (!defaultOption.index)return
+          const db:string[] = []
+          for (let name of objUrlMap.values()){
+            db.push(name)
+          } 
+          channel.postMessage({
+            type:e.data.type,
+            msg:{
+              db,
+              name:defaultOption.index
+            },
+            })
+       
+          return 
+      }
+     
     })
-  }
-})
+    return channel
+  })(),
+  option:{},
+  includeImport:(()=>{
+    const include_import={}
+    fetch("/lib/include_import.json").then(r=>{
+      if (r.ok){
+        r.json().then(db=>{
+          Object.assign(include_import,db)
+        })
+      }
+    })
+    return include_import
+  })()
+} 
 const postMsg =async (e:any)=>{ 
   if (!e.path){  
     return
-  }
-  //console.log("postMsg",e.path)
+  } 
   const ispath = (e.path as string).startsWith('./')
   if (ispath){
     try{   
-      const db = await DirInfo?.readFile(e.path ,"utf8") 
-       
-      //if ((e.path as string).endsWith(".ts")){
-      //  db = tsBlankSpace(db||"")
-      //  console.log(db)
-      //}
+      const db = await global.DirInfo?.readFile(e.path ,"utf8")  
       handleCurrentMsg({ db,name:e.path },postMsg)   
       return
     }catch(err){   
@@ -62,7 +104,7 @@ const postMsg =async (e:any)=>{
     } 
   }
   
-  const p = includeImport[e.path]  
+  const p = global.includeImport?.[e.path]  
   if (p){
     handleCurrentMsg({name:e.path})!.getUri = async ()=>new URL(
       p ,
@@ -84,7 +126,7 @@ const postMsg =async (e:any)=>{
   handleCurrentMsg({name:e.path})!.getUri = async ()=>{
     const uri= new URL(
     e.path ,
-    globalOption.baseUrl).toString();  
+    global.baseUrl).toString();  
     return uri
   }
 }
@@ -128,51 +170,12 @@ const runFunction =async (tag:string)=>{
     //console.error(e)
   }
 }
-onMainMessage(async (event) => { 
-  if (event.option){
-    //console.log(event.option)
-    defaultOption.option =Object.assign(defaultOption.option,event.option) 
-  } 
-  if (event.reload){
-    defaultOption.option={}
-  }
-  /*
-  if (event.optFunction){
-    let fn = defaultOption.option;
-    (event.optFunction as string[]).forEach(v=>{
-      fn = fn[v]
-    });
-    (fn as Function)()
-    postMain({ option:defaultOption.option  }) 
-
-  }*/
-  if (event.files){
-    const files:any[] = []
-    for (let name of objUrlMap.values()){
-      files.push({
-        name, 
-        db:(await getCurrent(name)).db ||""
-      })
-    }
- 
-    postMain({files})
-  }
-  if (event.remote){
-    console.log(event)
-    globalOption.baseUrl = event.remote.baseUrl
-    DirInfo =createStorage({remote:event.remote}) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
-    //initFileHandle(DirInfo)
-    //DirHandle = (DHandle as DirInfoType).DirHandle
-  }
-  if (event.name || event.tag){
-     postMain({start:true})
-  }
-  if (event.name  ) { 
-   
-    const cur =await getCurrent(event.name,postMsg)
+const start = async(name:string)=>{ 
+    const cur =await getCurrent(name,postMsg)
     const fileName = await cur.getUri()  
     try{
       const mod = await import(/* @vite-ignore */fileName ); 
+      
       defaultOption.mod = mod
       defaultOption.list  =[]// new Set<string>() 
       const fnlist = Object.keys(mod)
@@ -199,6 +202,39 @@ onMainMessage(async (event) => {
       errHandle(e as Error)
       
     }
+}
+onMainMessage(async (event) => { 
+  if (event.option){
+    //console.log(event.option)
+    defaultOption.option =Object.assign(defaultOption.option,event.option) 
+  } 
+  if (event.reload){
+    defaultOption.option={}
+  } 
+  if (event.files){
+    const files:any[] = []
+    for (let name of objUrlMap.values()){
+      files.push({
+        name, 
+        db:(await getCurrent(name)).db ||""
+      })
+    }
+ 
+    postMain({files})
+  }
+  if (event.remote){
+    console.log(event)
+    global.baseUrl = event.remote.baseUrl
+    global.DirInfo =createStorage({remote:event.remote}) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
+    //initFileHandle(DirInfo)
+    //DirHandle = (DHandle as DirInfoType).DirHandle
+  }
+  if (event.name || event.tag){ 
+     postMain({start:true})
+  }
+  if (event.name  ) { 
+    defaultOption.index = event.name
+    await start(event.name) 
   }
 
   if (  event.tag) { 
