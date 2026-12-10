@@ -1,7 +1,37 @@
 <script lang="ts" module>
+const newPackageCode:string = `/*
+import modeling from '@jscad/modeling';
+import  manifold from 'manifold-3d';
 
+export const manifold_main= async (opt)=>{   
+  const Manifold = await  manifold()
+  Manifold.setup()
+  const option = Object.assign({size:2},opt);   
+  const box = Manifold.Manifold.cube(option.size,true);    
+  const sphere = Manifold.Manifold.sphere(1.2, 48);     
+  const sphereTranslated = sphere.translate([0.8, 0.8, 0.8]); 
+  const result = box.subtract(sphereTranslated);
+  const meshData = result.getMesh();
+  const vertices= meshData.vertProperties;
+  const indices = meshData.triVerts;   
+  box.delete();
+  sphere.delete();
+  sphereTranslated.delete();
+  result.delete();
+  return [{vertices,indices},option]
+}
+export const main=(opt)=>{
+  const option = Object.assign({size:10},opt)
+  return [modeling.primitives.cube(option),option]
+}
+*/`
 //import { StorageAdapter } from 'worker/src/lib/storage-adapter/adapter.ts';
-
+let manager: FullscreenWakeLockManager | undefined;  
+let cmView: EditorView | undefined;
+let value =  $state(newPackageCode)
+let title:string
+let isDark =$state(false);
+ 
 export type FileInfoType  = { 
     columnNumber?:number,
     lineNumber?:number,
@@ -17,8 +47,40 @@ export type FileInfoType  = {
     path:string,
     create:boolean,
     list:string[],
-}// & DirInfoType
-
+}// & DirInfoType 
+export const updateEdit =async ( db:{
+    readFile:(n:string)=>void,
+    name:string,
+    v:string,
+    list:string[],
+    changeValue:(src:messageObj)=>void
+} )=>{
+    //console.log("initPanel")
+    value = db.v  
+    title = db.name
+    setTimeout(()=>{
+        appendChildToDom(
+            ...createSelect(db),
+          
+            createButton("Theme","🌗",(e)=>{
+                isDark = !isDark; 
+            }),
+            createButton("Full screen","Full",(e)=>{
+                const btn = (e!.target as HTMLButtonElement)
+                if (btn.textContent==="Full"){
+                    manager?.enterFullscreen();
+                    btn.textContent="Exit"
+                }else{
+                    btn.textContent="Full";
+                    manager?.exitFullscreen();
+                } 
+            }),createButton("Save","Save",(e)=>{  
+                db.changeValue({db:cmView?.state.doc.toString(),name:title})
+            }) )  
+    })
+       
+     
+}
 </script>
 <script lang="ts" > 
 import FullscreenWakeLockManager from '#lib/utils/FullscreenWakeLockManager.ts';
@@ -28,7 +90,7 @@ import { EditorView,Decoration,type DecorationSet } from '@codemirror/view';
 import { helpPanel,appendChildToDom,createButton,createPackage,createSelect } from "#lib/function/helpPanel.ts";  
 import {
     jscadModelingCompletionSource,
-    getImportAliases,
+    //getImportAliases,
     wordHover} from "#lib/function/parsingCode.ts"
 import { autocompletion } from '@codemirror/autocomplete';    
 //import {type DirInfoType} from "$lib/function/fileHandle"
@@ -37,56 +99,25 @@ import { oneDark } from '@codemirror/theme-one-dark';
 //import { appendChildToDom,createButton,createPackage,createSelect } from "$lib/function/helpPanel";  
 //import {type DecorationSet } from "@codemirror/view";
 //  import { bitNot } from 'three/tsl';
-  let isDark =$state(false);
+import {
+    type messageObj
+} from 'worker/src/lib/function/ImportParser'
   const lightTheme = null; 
-let manager: FullscreenWakeLockManager | undefined;  
+
 const {ready,
-    //saveFile,
+    changeValue,
     //FileInfo,
-    value,
+  //  value,
 }:{
-    value:string,
-    //saveFile:(v:string,FileInfo:FileInfoType)=>void,
+  //  value:string,
+    changeValue:(v:messageObj)=>void,
     //FileInfo:FileInfoType,
     ready:()=>any
 } = $props() 
 //let cmView: EditorView
 //const themeCompartment = new Compartment();
 let timeout: number;
-const initPanel =async (  )=>{
-  
-    appendChildToDom(
-        ///...createSelect(FileInfo),
-    createButton("Delete","Del",(e)=>{
-        //const fileName = FileInfo.name
-         
-    }),
-    createButton("Theme","🌗",(e)=>{
-        isDark = !isDark;
-       
-    }),
-    createButton("Full screen","Full",(e)=>{
-        const btn = (e!.target as HTMLButtonElement)
-        if (btn.textContent==="Full"){
-            manager?.enterFullscreen();
-            btn.textContent="Exit"
-        }else{
-            btn.textContent="Full";
-            manager?.exitFullscreen();
-        } 
-    }),createButton("Preview","Prev",(e)=>{
-        //const btn = (e!.target as HTMLButtonElement)
-        const width =window.screen.width/2;
-        const height =window.screen.height ; 
-        const top =0;
-        //window.open("/preview#"+encodeURIComponent(JSON.stringify({path:FileInfo.path})),
-        //"previewPopup",
-        //`width=${width},height=${height},right=${width},top=${top}`)
  
-    }),createButton("Save","Save",(e)=>{ 
-        //saveEditor(FileInfo.cmView)
-    }) )      
-} 
 const saveEditor = (editorView:EditorView)=>{
     StopTimeOut() 
     //saveFile(editorView.state.doc.toString(),FileInfo) 
@@ -97,12 +128,14 @@ const StopTimeOut = ()=>{
     timeout=0
 }
 //$derived()
-/*
-$effect(()=>{
-    //console.log(value)
+
+ 
+//$effect(()=>{
+//    console.log(value)
     //if (value)
-    //initPanel() 
-})*/
+        //initPanel(value) 
+//})
+
 const saveKeymap = {
     // 键名使用小写，用连字符连接
     key: "Mod-s", // Mod 键在 Windows/Linux 下代表 Ctrl，macOS 下代表 Cmd
@@ -154,35 +187,44 @@ provide: (f) => EditorView.decorations.from(f),
 </script>
 
 <CodeMirror  
-lineWrapping={true}
-theme={isDark ? oneDark : lightTheme}
+    lineWrapping={true}
+    theme={isDark ? oneDark : lightTheme}
     {value} 
     extensions={[
         //highlightField,
         //themeCompartment.of([]),
         wordHover,
-        //helpPanel(),
+        helpPanel(),
         autocompletion({
             override:[ 
                 jscadModelingCompletionSource
         ]
-        }), ]}
+        }), 
+    ]}
     keybindings= {[saveKeymap]}
     lang={javascript()}
     styles={{
         "&":{height: "100vh"},
     "& .cm-editor": { padding: "0",border: "none"  },  
     }} 
+    onreconfigure = {(cm_view)=>{
+        console.log("onreconfigure")
+    }}
     onready = {(cm_view)=>{   
+        //console.log("read")
         //FileInfo.setView(cm_view)
+        cmView = cm_view
         manager = new FullscreenWakeLockManager();
         ready()  
-        initPanel() 
+        //initPanel() 
     }}
     bounce={0} 
     onchange = {(v)=>{  
+        //console.log(v)
+        //value = v
         StopTimeOut() ;
         timeout = window.setTimeout(() => {
+            changeValue({db:v,name:title})
             /*
             if (FileInfo.name)
             getImportAliases(v,FileInfo.name)

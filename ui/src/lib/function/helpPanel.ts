@@ -3,16 +3,17 @@ import { StateEffect, StateField } from "@codemirror/state";
 import { showPanel, EditorView, keymap } from "@codemirror/view";
 import type {   Panel } from "@codemirror/view";
 import type {FileInfoType} from "#lib/components/Edit.svelte"
-import { getImport } from "#lib/function/parsingCode.ts"
+//import { getImport } from "#lib/function/parsingCode.ts"
 // 1. 定义用于切换面板状态的效果 (Effect)
 const toggleHelpEffect = StateEffect.define<boolean>(); 
 let dom:HTMLDivElement|undefined = undefined
  
-export const appendChildToDom = (...childrenNode:HTMLElement[])=>{
+export const appendChildToDom =async (...childrenNode:HTMLElement[])=>{
     if (!dom)return
+    //console.log("appendChildToDom")
     dom.innerHTML=""
     dom.append(...childrenNode)
- 
+    /*
     const docs = document.createElement("a")
     docs.href = "/docs/"
     docs.target = "_blank"
@@ -24,6 +25,8 @@ export const appendChildToDom = (...childrenNode:HTMLElement[])=>{
     home.href="/"
     home.textContent="Home"
     dom.append(home,docs)
+    */
+    //console.log(dom.innerHTML)
     //dom.appendChild(docs)
 }
 // 2. 定义状态字段 (StateField) 来管理面板的显示/隐藏
@@ -148,7 +151,9 @@ const createInputElement = ( FileInfo: FileInfoType)=>{
     return input
 }
 
-export const createSelect = ( FileInfo: FileInfoType)=>{
+export const createSelect = ( FileInfo: {
+    readFile:(n:string)=>void,
+    list:string[],name:string})=>{
  //const files:string[] = []
     const select = document.createElement("select")
     const firstOpt = document.createElement("option");
@@ -157,6 +162,7 @@ export const createSelect = ( FileInfo: FileInfoType)=>{
     content.style.marginRight = '6px';
     //select.on
     select.appendChild(firstOpt); 
+    /*
     selectClickHandle(select,FileInfo).then(()=>{
         for (const child of select.childNodes.values()){
             const opt = (child as HTMLOptionElement)
@@ -166,21 +172,17 @@ export const createSelect = ( FileInfo: FileInfoType)=>{
             }
         }
     })
-    
+    */
     select.onchange=(e)=>{
         if (!select.value)return;
         if (select.value ===firstOpt.textContent) { 
-            //console.log("new file") 
-            content.append(createInputElement(FileInfo))
-            
+            console.log("new file") 
+            //content.append(createInputElement(FileInfo)) 
             //input.focus()
             //appendChildToDom(input)
             return
-        }else{
-            FileInfo.name = select.value;
-            FileInfo.initEditorView(
-                //cm_view,
-                )
+        }else{ 
+            FileInfo.readFile(select.value)
             //window.location.hash = encodeURIComponent(
             //JSON.stringify({name:select.value ,path:FileInfo.path})) 
             //window.location.reload()
@@ -245,7 +247,10 @@ export const createPackage = (FileInfo: FileInfoType)=>{
         if (input.value){
 
             window.location.hash = encodeURIComponent(
-            JSON.stringify({path:input.value,create:true  }))  
+            JSON.stringify({
+                path:input.value,
+                create:true  
+            }))  
             window.location.reload() 
         }                
     }))

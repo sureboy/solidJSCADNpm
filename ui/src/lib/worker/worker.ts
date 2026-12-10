@@ -18,13 +18,10 @@ const defaultOption:{
   list:string[],
   option:{[key:string]:any},
   index?:string,
-  mod:{[key:string]:any}} = {
-  //main:"main",
+  mod:{[key:string]:any}} = { 
   list:[],
-  option:{},
-  //name:"./index.js",
-  mod:{},
-  //dist:new Map<string,any[]>()
+  option:{}, 
+  mod:{}, 
 }
 const updateCode = (msg:messageObj)=>{
   if (!msg)return 
