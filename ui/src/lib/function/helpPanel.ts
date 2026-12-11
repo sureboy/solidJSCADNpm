@@ -162,6 +162,15 @@ export const createSelect = ( FileInfo: {
     content.style.marginRight = '6px';
     //select.on
     select.appendChild(firstOpt); 
+    FileInfo.list.forEach(l=>{
+        const opt = firstOpt.cloneNode() as HTMLOptionElement
+        opt.textContent = l
+        opt.value = l
+        //if (l===FileInfo.name){
+            opt.selected = l===FileInfo.name
+        //}
+        select.appendChild(opt); 
+    })
     /*
     selectClickHandle(select,FileInfo).then(()=>{
         for (const child of select.childNodes.values()){

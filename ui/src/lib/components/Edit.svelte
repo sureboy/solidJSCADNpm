@@ -48,19 +48,19 @@ export type FileInfoType  = {
     create:boolean,
     list:string[],
 }// & DirInfoType 
-export const updateEdit =async ( db:{
+export const updateEdit =async ( opt:{
     readFile:(n:string)=>void,
     name:string,
-    v:string,
+    db:string,
     list:string[],
     changeValue:(src:messageObj)=>void
 } )=>{
-    //console.log("initPanel")
-    value = db.v  
-    title = db.name
+    console.log(opt)
+    value = opt.db 
+    title = opt.name
     setTimeout(()=>{
         appendChildToDom(
-            ...createSelect(db),
+            ...createSelect(opt),
           
             createButton("Theme","🌗",(e)=>{
                 isDark = !isDark; 
@@ -75,7 +75,7 @@ export const updateEdit =async ( db:{
                     manager?.exitFullscreen();
                 } 
             }),createButton("Save","Save",(e)=>{  
-                db.changeValue({db:cmView?.state.doc.toString(),name:title})
+                opt.changeValue({db:cmView?.state.doc.toString(),name:title})
             }) )  
     })
        
@@ -120,7 +120,7 @@ let timeout: number;
  
 const saveEditor = (editorView:EditorView)=>{
     StopTimeOut() 
-    //saveFile(editorView.state.doc.toString(),FileInfo) 
+    changeValue({name:title,db:editorView.state.doc.toString()}) 
 }
 const StopTimeOut = ()=>{
     if (timeout===0)return;

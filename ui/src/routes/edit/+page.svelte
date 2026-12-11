@@ -25,7 +25,7 @@ const ready =async ()=>{
                 //value = e.data.msg.db
                 updateEdit({
                     name:e.data.msg.name,
-                    v:e.data.msg.db,
+                    db:e.data.msg.db,
                     changeValue,
                     list:globalOpt.list,
                     readFile:(name:string)=>{
