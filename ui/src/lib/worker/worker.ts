@@ -15,6 +15,7 @@ import {postMain,onMainMessage,getTransferableList} from 'worker/src/lib/utils/w
 import { pickPostMessageSafe } from 'worker/src/lib/function/pickPostMessageSafe.ts';
 //const includeImport:{[key:string]:string} = {}
 const defaultOption:{
+  oldTag:string[],
   list:string[],
   option:{[key:string]:any},
   index?:string,
@@ -22,11 +23,20 @@ const defaultOption:{
   list:[],
   option:{}, 
   mod:{}, 
+  oldTag:[]
 }
-const updateCode = (msg:messageObj)=>{
+const updateCode =async (msg:messageObj)=>{
   if (!msg)return 
   handleCurrentMsg(msg,postMsg)
-  if (defaultOption.index)start(defaultOption.index)
+  if (defaultOption.index){
+    await start(defaultOption.index)
+    for (let tag of defaultOption.oldTag ){ 
+     
+      await runFunction(tag) 
+      //defaultOption.oldTag.push(tag)
+    }
+    postMain({end:defaultOption.oldTag})
+  }
   global.DirInfo?.writeFile(msg.name,msg.db)
 }
 //let DirInfo:StorageAdapter|undefined = undefined
@@ -174,8 +184,7 @@ const start = async(name:string)=>{
     const cur =await getCurrent(name,postMsg)
     const fileName = await cur.getUri()  
     try{
-      const mod = await import(/* @vite-ignore */fileName ); 
-      
+      const mod = await import(/* @vite-ignore */fileName );  
       defaultOption.mod = mod
       defaultOption.list  =[]// new Set<string>() 
       const fnlist = Object.keys(mod)
@@ -238,23 +247,23 @@ onMainMessage(async (event) => {
   }
 
   if (  event.tag) { 
-    let t:string[]=[]
+    defaultOption.oldTag=[]
     for (let tag of (event.tag as string[]) ){ 
       //console.log(tag,defaultOption.list)
       if (!defaultOption.list.includes(tag)){
         continue 
       }  
       await runFunction(tag) 
-       t.push(tag)
+      defaultOption.oldTag.push(tag)
     }
     
-    if (t.length===0){
+    if (defaultOption.oldTag.length===0){
       let tag = defaultOption.list.includes("main") ?"main":defaultOption.list[0]
       await runFunction(tag) 
-      t.push(tag)
+      defaultOption.oldTag.push(tag)
     }
     
-    postMain({end:t})
+    postMain({end:defaultOption.oldTag})
     //console.log(mod,mod['bottom']() )
   }
 })

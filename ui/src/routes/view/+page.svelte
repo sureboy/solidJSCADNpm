@@ -218,6 +218,7 @@ onMount(async () => {
       updateGeometrys(newData)
     }
     if (newData.list){ 
+      geometrys = []
       //console.log(newData)
       moduleInit( 
       { get geometrys() { return geometrys; }, 
@@ -284,7 +285,9 @@ onMount(async () => {
       if (!showMenu) showMenu = true
       //eventSource?.close();
       stopTicker=true;
+      console.log("end",newData.end);
       (newData.end as string[]).forEach(tag=>{
+        
         const dom = document.getElementsByName(tag)
         for (let [i,el] of dom.entries()){
           if (el instanceof HTMLInputElement) {
@@ -298,29 +301,7 @@ onMount(async () => {
     }
 
   }) 
-  w.postMessage(initOpt) 
-   /*
-  if (DirInfo.DirHandle)
-    DirInfo.DirHandle = Object.assign(DirInfo.DirHandle,{ async files() {
-      return new Promise((resolve ,reject)=>{
-         w.postMessage({files:true})
-        const t =setTimeout(() => {
-          reject('time out')
-           w.removeEventListener('message',getList)
-        }, 3000);
-        const getList = (e:MessageEvent)=>{
-          if (e.data.files){
-            w.removeEventListener('message',getList)
-            resolve(e.data.files)
-            clearTimeout(t)
-          }
-        }
-        w.addEventListener('message',getList)
-       
-      })
-     
-    }})//?.files = ()
-    */
+  w.postMessage(initOpt)  
 });
 async function files() {
   const w = await getWorker()
@@ -366,6 +347,15 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
   solidControlConfig.Context = Context
 }
 //let editBtn:HTMLAnchorElement
+const openEditPage = ()=>{
+  const width =window.screen.width/2;
+  const height =window.screen.height ;
+  const left = width ;
+  const top =0;
+  window.open('',
+  "editPopup",
+  `width=${width},height=${height},left=${left},top=${top}`)
+}
 </script>
 <svelte:head><title>{solidControlConfig.title||"SolidJScad"}</title>
 <style>
@@ -391,9 +381,11 @@ const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
    }}
     title = {solidControlConfig.title||"SolidJScad"} {DownHandle}
   >
-    <button style="height:48:px;line-height:48px;cursor: pointer;" onclick={()=>{
-      window.open("/edit.html")
-    }} >onlineEdit</button>
+  <div style="color:white;text-align: left;">
+    <a href="/edit.html" target="editPopup"    onclick={()=>{
+      openEditPage()
+    }} >onlineEdit</a>
+    </div>
 </DownMenu>
 {/if}
 {#if !stopTicker}

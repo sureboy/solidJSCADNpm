@@ -4,7 +4,7 @@ export async function getWorker(onmessage?:(e:MessageEvent)=>void) {
 
   if (!globalWorker) {
     try{ 
-      globalWorker = new (await import(`#lib/worker/worker.ts?worker`)).default() || null; 
+      globalWorker = new (await import(`worker/src/worker.ts?worker`)).default() || null; 
       if (globalWorker && onmessage){
         globalWorker.onmessage = onmessage;
       }
