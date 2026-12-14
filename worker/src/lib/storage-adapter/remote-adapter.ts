@@ -22,14 +22,12 @@ function defaultEndpoints(baseUrl: string): RemoteEndpoints {
   const u = (p: string) => base + p;
   const q = (path: string) => `path=${encodeURIComponent(trimSlashes(path))}`;
   return {
-    readFile: (path) =>{
-      console.log(path,baseUrl)
-      const uri = new URL(path,baseUrl ).href
-      //console.log(uri,base,path)
-      return uri
-      // u(`/src/${path}`)
+    readFile: (path) =>{ 
+      return new URL(path,baseUrl ).href 
     },
-    writeFile:           (path)         => u(`/file?${q(path)}`),
+    writeFile:           (path)         => {
+      return new URL(path,baseUrl ).href
+    },
     deleteFile:          (path)         => u(`/file?${q(path)}`),
     fileExists:          (path)         => u(`/file?${q(path)}`),
     writeStream:         (path)         => u(`/file/stream?${q(path)}`),

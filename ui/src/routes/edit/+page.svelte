@@ -5,21 +5,26 @@ import {
 } from 'worker/src/lib/function/ImportParser'
 //let value = $state(newPackageCode)
 let channel: BroadcastChannel|undefined // = undefined
+let key = Date.now().toString(32).slice(4);
 const globalOpt = {
     index:"",
-    list:[]
+    list:[] 
 }
 const ready =async ()=>{
     channel = new BroadcastChannel( "edit" )
     channel.addEventListener("message",(e:MessageEvent<{
         type:string,
+        key:string,
         msg:messageObj
     }>)=>{
+        if (e.data.key !== key){
+            return;
+        }
         switch (e.data.type){
             case "init":
                 globalOpt.index = e.data.msg.name
                 globalOpt.list = e.data.msg.db
-                channel?.postMessage({type:"read",msg:{name:e.data.msg.name}})
+                channel?.postMessage({type:"read",key,msg:{name:e.data.msg.name}})
                 return
             case "read":
                 //value = e.data.msg.db
@@ -29,18 +34,19 @@ const ready =async ()=>{
                     changeValue,
                     list:globalOpt.list,
                     readFile:(name:string)=>{
-                        channel?.postMessage({type:"read",msg:{name}})
+                        channel?.postMessage({type:"read",key,msg:{name}})
                     }
                 })
                 //setTimeout(()=>initPanel(e.data.msg.db),1000 )
                 return
         }
     })
-    channel.postMessage({type:"init"}) 
+    channel.postMessage({type:"init",key}) 
     
 } 
-const changeValue = (v:messageObj)=>{
-    console.log(v)
+const changeValue = (msg:messageObj)=>{
+    console.log(msg)
+    channel?.postMessage({type:"update",msg,key})
 }
 </script>
 

@@ -1,6 +1,9 @@
 import express from 'express';
 import {type baseConfig,defaultConfig} from '#lib/utils/baseConfig.ts'
-import { fileURLToPath,pathToFileURL } from 'url';
+import { 
+    fileURLToPath,
+    pathToFileURL 
+} from 'url';
 import * as path from 'path';
 import { build } from 'esbuild';
 import { appendFile, mkdir } from "node:fs/promises";
@@ -53,6 +56,16 @@ export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>voi
         writeErrLog(opt,text).then(f=>{
             console.error("error log ->",`http://localhost:${opt.Port}/log/${f}`)
         })
+    })
+    app.post('/src/*path',(req,res)=>{
+        //console.log(req.params.path,req.body)
+        const f = path.join(config.srcDir,...req.params.path)
+        fs.writeFile(f,req.body,err=>{ 
+            if (!err){
+                 console.error(err)
+            }
+        })
+        res.json({ ok: true });
     })
     app.use('/src',express.static(config.srcDir ))
     if (config.logDir){

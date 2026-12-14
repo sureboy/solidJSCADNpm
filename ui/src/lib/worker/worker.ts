@@ -39,18 +39,23 @@ const global:{
   //DirHandle?:DirInfoType
 } = {
   channeldb:(()=>{const channel = new BroadcastChannel( "edit" )
+    
     channel.addEventListener("message",(e:MessageEvent<{
       type:string,
       msg:messageObj
     }>)=>{ 
+      const postMsg = (db:any)=>{
+        channel.postMessage(Object.assign(e.data,db))
+      }
       switch (e.data.type){
         case "update": 
           updateCode(e.data.msg);
           return;
         case "read": 
           getCurrent(e.data.msg?.name).then(c=>{
-            e.data.msg!.db =c.db
-            channel.postMessage(e.data)
+            //e.data.msg!.db =c.db
+            //channel.postMessage(e.data)
+            postMsg({msg:{name:e.data.msg.name,db:c.db}})
           })
           return
         case "init":
@@ -59,13 +64,11 @@ const global:{
           for (let name of objUrlMap.values()){
             db.push(name)
           } 
-          channel.postMessage({
-            type:e.data.type,
-            msg:{
+          postMsg({msg:{
               db,
               name:defaultOption.index
-            },
-            })
+            }})
+          
        
           return 
       }
