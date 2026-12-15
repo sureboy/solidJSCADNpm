@@ -26,33 +26,7 @@ export const startWorker = (opt?:baseConfig)=>{
   //worker.on('message',(val)=>{
   //  console.log(val)
   //})
-  const _opt = Object.assign({},defaultConfig,opt)
-  const target = path.resolve(_opt.srcDir  ,"package.json");
-  const packageJson = pathToFileURL(target).href
-  import(packageJson, {
-    with: { type: "json" }
-  }).then(({default:packageJson})=>{
-    console.log(packageJson)
-    let name = packageJson.main as string;
-    if (name.startsWith("/")){
-      name = "."+name
-    }
-     let includeImport:{[k:string]:string}={}
-    if (packageJson.dependencies){
-      for (let n of Object.keys(packageJson.dependencies)){
-        includeImport[n] =  new URL( "/modules/"+n , "http://localhost:3000").toString()
-      }
-    }
-    const indexFile =  join(_opt.srcDir,name)
-    //    const target = path.resolve(defaultConfig.srcDir  , event.name);
-    //    let fileName = pathToFileURL(target).href 
-    worker?.postMessage({
-      //includeImport,
-      StorageOptions:{baseDir:path.dirname(indexFile)},
-      name:pathToFileURL(indexFile).href,
-      tag:["main"]
-    })
-  })
+ 
   
 
   //worker.postMessage({baseConfig:Object.assign({},defaultConfig,opt)})

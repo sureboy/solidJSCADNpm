@@ -10,10 +10,14 @@ import fs from 'fs';
 import  { pipeline }  from "stream/promises" ;
 import {tmpdir} from 'os'; 
 //import { fileURLToPath,pathToFileURL } from 'url';
-import { dirname,join } from 'path';
-//export const __dirname = dirname(fileURLToPath(import.meta.url));
-//const __dirname = process.cwd(); 
-//console.log(__dirname)
+import { join,resolve } from 'path';
+import { 
+  //fileURLToPath,
+  pathToFileURL 
+} from 'url';
+//import * as path from 'path'; 
+//import { worker } from 'node:cluster';
+
 const Config:baseConfig = {
   logDir:join(tmpdir(), 'solidjscad-storage'),
   srcDir:process.cwd(),
@@ -22,9 +26,10 @@ const Config:baseConfig = {
 } 
 
 //const args = process.argv
-let worker = startWorker(Config)
+
 const tmp = new Map<string,ArrayBuffer>()
 const tmpJson = new Map<string,string[]>()
+const tmpInit = {}
 //let tmpMain = "main"
 let lastTime:Number = 0
 function* chunks(buf: Buffer, size = 64 * 1024) {
@@ -34,8 +39,45 @@ function* chunks(buf: Buffer, size = 64 * 1024) {
 }
 const reloadWorker = ()=>{
   postMessage({shutdown:true})
-  worker = startWorker(Config) 
+  let w = startWorker(Config) 
+
+  w.addListener("message",(v)=>{
+    //console.log(v)
+    if (v.list){ 
+      Object.assign(tmpInit,v)
+    }
+  })
+  //const _opt = Object.assign({},defaultConfig,opt)
+  const target = resolve(Config.srcDir  ,"package.json");
+  const packageJson = pathToFileURL(target).href
+  import(packageJson, {
+    with: { type: "json" }
+  }).then(({default:packageJson})=>{
+    console.log(packageJson)
+    let name = packageJson.main as string;
+    if (name.startsWith("/")){
+      name = "."+name
+    }
+    let includeImport:{[k:string]:string}={}
+    if (packageJson.dependencies){
+      for (let n of Object.keys(packageJson.dependencies)){
+        includeImport[n] =  new URL( "/modules/"+n , "http://localhost:3000").toString()
+      }
+    }
+    const indexFile =  join(Config.srcDir,name)
+    console.log(indexFile)
+    //    const target = path.resolve(defaultConfig.srcDir  , event.name);
+    //    let fileName = pathToFileURL(target).href 
+    w.postMessage({
+      //includeImport,
+      //StorageOptions:{baseDir:path.dirname(indexFile)},
+      name:pathToFileURL(indexFile).href,
+      //tag:["main"]
+    })
+  })
+  return w
 }
+let worker = reloadWorker()
 console.log(Config)
 startHttp(Config,(app)=>{
   
@@ -72,6 +114,13 @@ startHttp(Config,(app)=>{
       }
       return;
     }    
+  })
+  app.get("/start/*tag",async (req,res)=>{
+    let  tag  = req.params.tag;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.write(`data: ${JSON.stringify(tmpInit)}\n\n`)
   })
   app.get("/run/:tag",async (req,res)=>{
     let { tag } = req.params;

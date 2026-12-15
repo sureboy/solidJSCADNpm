@@ -108,7 +108,7 @@ const updateGeometrys = (data:any)=>{
 }
 const runEvent =  (main:string=window.localStorage.getItem("main")||"main")=>{
   //console.log(main)
-  const eventSource = new EventSource(rootUrl+'/run/'+main);
+  const eventSource = new EventSource(rootUrl+'/start/'+main);
   //fetch("http://localhost:3000/run")
   eventSource.onopen = ()=>{
     //geometrys = []
@@ -150,46 +150,37 @@ const runEvent =  (main:string=window.localStorage.getItem("main")||"main")=>{
     } 
     if (newData.list){ 
       //console.log(newData)
-      moduleInit(
-        geometrys,
-      Object.assign({ 
-        Clickhandle:(checked: boolean, value: string)=>{
-          //console.log("runEvent",value)
-          if (checked){
-            (()=>{
-              const i = value.indexOf('?')
-              let v = value
-              if (i===-1){
-                for (const g of geometrys){
-                  if (g.tag ===value){
-                    g.show = true
-                    return
-                  }
+      moduleInit( 
+      { get geometrys() { return geometrys; }, 
+        Clickhandle:( v: string ,e: boolean)=>{
+          //let tag = (window.localStorage.getItem("main") ||"").split(",")
+          if (e){
+            window.localStorage.setItem(v,"show"  );
+            (()=>{ 
+              for (const g of geometrys){
+                if (g.tag ===v){
+                  g.show = true
+                  return
                 }
-              }else{
-                v = value.slice(0,i)
-                geometrys = []
-
               } 
-              if (window.localStorage.getItem("main") !== v){
-                window.localStorage.setItem("main",v)
-              } 
-              runEvent(value)
+              //w.postMessage({tag:[v] }) 
             })()
           }else{
+            window.localStorage.removeItem(v)
             for (const g of geometrys){
-              if (g.tag ===value){
+              if (g.tag ===v){
                 g.show=false
                 return
               }
             }
+            
           }          
         },
-        key:"",
-        path:"test",
-        //list:newData.mainList
-      },
-      newData ))
+        //key:"",
+        //path:"test",
+        list:newData.list,
+        //option:newData.option
+      } ) 
    
        
     }

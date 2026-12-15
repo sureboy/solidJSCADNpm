@@ -138,9 +138,9 @@ export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>voi
         const Ruri = `http://${ip.address()}:${opt.Port}/view.html`
         const lUri =`http://localhost:${opt.Port}/view.html`
         //const hashurl =(u:string)=> `${u}/view.html#${encodeURIComponent(URL.parse(config.index||"./src/index.js",u+"/src/")?.href||u)}`
-        qrcode.toString(Ruri, { type: 'terminal'  }, (err, string) => {
-            console.log(string);
-        }); 
+        //qrcode.toString(Ruri, { type: 'terminal'  }, (err, string) => {
+        //    console.log(string);
+        //}); 
         console.log(`Server running at ${Ruri}\n${lUri}`);
     });
     server.on('error', (error) => {

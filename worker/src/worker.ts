@@ -212,6 +212,7 @@ const start = async(name:string)=>{
       }
     }) 
     //const list = [...fnlistSet]
+    //console.log("post",defaultOption)
     postMain({
       list:defaultOption.list ,
       option:pickPostMessageSafe(defaultOption.option),
@@ -223,6 +224,7 @@ const start = async(name:string)=>{
   }
 }
 onMainMessage(async (event) => { 
+  //console.log(event)
   if (event.shutdown && process) {
       // 清理资源、关闭连接、刷日志
       process.exit(0);
