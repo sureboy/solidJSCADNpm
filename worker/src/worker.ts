@@ -6,7 +6,7 @@ import {
   type messageObj
 } from '#lib/function/ImportParser.ts'
 import {getCsgObjArray} from '#lib/function/csgChange.ts' 
-import {createStorage} from '#lib/storage-adapter/factory.ts'
+import {createStorage,isNode} from '#lib/storage-adapter/factory.ts'
 import { StorageAdapter } from '#lib/storage-adapter/adapter.ts';
 //import tsBlankSpace from "ts-blank-space"; 
 import {parseError} from '#lib/utils/parseError.ts';
@@ -41,7 +41,7 @@ const updateCode =async (msg:messageObj)=>{
 }
 //let DirInfo:StorageAdapter|undefined = undefined
 const global:{
-  baseUrl?:string
+  //baseUrl?:string
   option:{[k:string]:any},
   DirInfo?:StorageAdapter,
   channeldb?:BroadcastChannel,
@@ -88,6 +88,7 @@ const global:{
     return channel
   })(),
   option:{},
+  /*
   includeImport:(()=>{
     const include_import={}
     fetch("/lib/include_import.json").then(r=>{
@@ -98,32 +99,34 @@ const global:{
       }
     })
     return include_import
-  })()
+  })()*/
 } 
 const postMsg =async (e:any)=>{ 
   if (!e.path){  
     return
   } 
+  //console.log(e)
   const ispath = (e.path as string).startsWith('./')
   if (ispath){
     try{   
       const db = await global.DirInfo?.readFile(e.path ,"utf8")  
+      //console.log(db)
       handleCurrentMsg({ db,name:e.path },postMsg)   
       return
     }catch(err){   
       console.error(err)
+      return
     } 
   }
   
   const p = global.includeImport?.[e.path]  
-  if (p){
-    handleCurrentMsg({name:e.path})!.getUri = async ()=>new URL(
-      p ,
-      new URL(import.meta.url).origin).toString();  
-    return;
-  }
- 
-  if (!ispath){
+  console.log(p,e.path)
+  //if (p)
+  handleCurrentMsg({name:e.path})!.getUri = async ()=>p?p:e.path;  
+    //return;
+  //}
+  /*
+  if (!ispath && URL){
 
     let rootUri= new URL(import.meta.url).origin
  
@@ -134,12 +137,13 @@ const postMsg =async (e:any)=>{
     } 
     return
   } 
+ 
   handleCurrentMsg({name:e.path})!.getUri = async ()=>{
     const uri= new URL(
     e.path ,
     global.baseUrl).toString();  
     return uri
-  }
+  }*/
 }
 const errHandle =async (e:Error)=>{
   const err =await parseError(e  ,async (frame)=>{
@@ -153,7 +157,7 @@ const errHandle =async (e:Error)=>{
         Object.assign(frame,{name,source,fileText:c.db})
       }
     })
-  self.postMessage({err})
+  postMain({err})
   //fetch("/err",{method:"POST",body:err})
   console.error(e)
 }
@@ -182,38 +186,59 @@ const runFunction =async (tag:string)=>{
   }
 }
 const start = async(name:string)=>{ 
-    const cur =await getCurrent(name,postMsg)
-    const fileName = await cur.getUri()  
-    try{
-      const mod = await import(/* @vite-ignore */fileName );  
-      defaultOption.mod = mod
-      defaultOption.list  =[]// new Set<string>() 
-      const fnlist = Object.keys(mod)
-      //let opt:{[k:string]:any}={}
-      fnlist.forEach(l=>{
-        if (l==="default"){
-          Object.assign(defaultOption.option,mod[l]) 
-          return
-        }
-        if (typeof mod[l] ==="function"){
-          defaultOption.list.push(l)
-          //fnlistSet.add(l)
-        }else{
-          defaultOption.option[l] = mod[l]
-        }
-      }) 
-      //const list = [...fnlistSet]
-      postMain({
-        list:defaultOption.list ,
-        option:pickPostMessageSafe(defaultOption.option),
-        //tag:event.tag||""
-      })  
-    }catch(e){
-      errHandle(e as Error)
-      
+  let fileName =  name;
+  try{
+    if (!isNode()){
+      const cur =await getCurrent(name,postMsg)
+      fileName = await cur.getUri()  
     }
+    
+    const mod = await import(/* @vite-ignore */fileName );  
+    //console.log(fileName,mod)
+    defaultOption.mod = mod
+    defaultOption.list  =[]// new Set<string>() 
+    const fnlist = Object.keys(mod)
+    //let opt:{[k:string]:any}={}
+    fnlist.forEach(l=>{
+      if (l==="default"){
+        Object.assign(defaultOption.option,mod[l]) 
+        return
+      }
+      if (typeof mod[l] ==="function"){
+        defaultOption.list.push(l)
+        //fnlistSet.add(l)
+      }else{
+        defaultOption.option[l] = mod[l]
+      }
+    }) 
+    //const list = [...fnlistSet]
+    postMain({
+      list:defaultOption.list ,
+      option:pickPostMessageSafe(defaultOption.option),
+      //tag:event.tag||""
+    })  
+  }catch(e){
+    errHandle(e as Error)
+    
+  }
 }
 onMainMessage(async (event) => { 
+  if (event.shutdown && process) {
+      // 清理资源、关闭连接、刷日志
+      process.exit(0);
+      return
+  }
+  if (event.includeImport){
+     global.includeImport  =event.includeImport
+  }
+  if (event.StorageOptions){
+    //console.log(event)
+    //global.baseUrl = event.remote.baseUrl
+    global.DirInfo =createStorage(event.StorageOptions) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
+    //initFileHandle(DirInfo)
+    //DirHandle = (DHandle as DirInfoType).DirHandle
+  }
+
   if (event.option){
     //console.log(event.option)
     defaultOption.option =Object.assign(defaultOption.option,event.option) 
@@ -229,16 +254,9 @@ onMainMessage(async (event) => {
         db:(await getCurrent(name)).db ||""
       })
     }
- 
     postMain({files})
   }
-  if (event.remote){
-    console.log(event)
-    global.baseUrl = event.remote.baseUrl
-    global.DirInfo =createStorage({remote:event.remote}) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
-    //initFileHandle(DirInfo)
-    //DirHandle = (DHandle as DirInfoType).DirHandle
-  }
+
   if (event.name || event.tag){ 
      postMain({start:true})
   }
@@ -258,9 +276,9 @@ onMainMessage(async (event) => {
       defaultOption.oldTag.push(tag)
     }
     
-    if (defaultOption.oldTag.length===0){
+    if (defaultOption.oldTag.length===0 && defaultOption.list.length>0){
       let tag = defaultOption.list.includes("main") ?"main":defaultOption.list[0]
-      await runFunction(tag) 
+      await  runFunction(tag) 
       defaultOption.oldTag.push(tag)
     }
     

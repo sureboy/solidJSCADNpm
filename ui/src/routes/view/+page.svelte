@@ -169,12 +169,14 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
 }
 
 onMount(async () => {  
-  let rootUrl = decodeURIComponent( window.location.hash.slice(1))
-  if (!rootUrl){
+  //let rootUrl = decodeURIComponent( window.location.hash.slice(1))
+  //if (!rootUrl){
+ 
     const r = await fetch("/src/package.json")
     if (!r.ok){
       return;
     }
+     let rootUrl = import.meta.url
     const pkgOpt =await r.json()
     if (pkgOpt.main){
       rootUrl = new URL(pkgOpt.main,window.location.origin+"/src/").href
@@ -183,36 +185,19 @@ onMount(async () => {
     if (pkgOpt.name){
       solidControlConfig.title = pkgOpt.name
     }
-  }
-  //DirInfo = createDirInfo(rootUrl)// {path:rootUrl,remote:{baseUrl:rootUrl}}
-  //const name =(window.location.hash.slice(1)||"/src/index.js") 
-  //const u = new URL(name,rootUrl)
-  const tag:string[] = []
-  if (window.localStorage.length===0){
-    tag.push("main")
-  }else{
-    for (let k =0;k<window.localStorage.length;k++){
-      const t = window.localStorage.key(k)
-      if (t)
-        tag.push(t)
+    let includeImport:{[k:string]:string}={}
+    if (pkgOpt.dependencies){
+      for (let n of Object.keys(pkgOpt.dependencies)){
+        includeImport[n] =  new URL( "/modules/"+n , rootUrl).toString()
+      }
     }
-  }
-
-  const initOpt = {
-    remote:{
-      baseUrl:rootUrl,//.slice(0,i+1)
-      //rootUrl,
-    },
-    name:"."+rootUrl.slice(rootUrl.lastIndexOf("/")),
-    tag 
-  } 
-  //console.log(initOpt)
+  //}
+ 
   const w = await getWorker((e:any)=>{
     if (e.data.err ){
       errMessageHandle(e)  
       return; 
-    } 
-    //console.log(e)
+    }  
     const newData =  e.data;
     if (newData.tag){ 
       updateGeometrys(newData)
@@ -301,7 +286,27 @@ onMount(async () => {
     }
 
   }) 
-  w.postMessage(initOpt)  
+  w.postMessage({
+    includeImport ,
+    StorageOptions:{remote:{
+      baseUrl:rootUrl,//.slice(0,i+1)
+      //rootUrl,
+    }},
+    name:"."+rootUrl.slice(rootUrl.lastIndexOf("/")),
+    tag :(()=>{
+      const tag:string[] = []
+      if (window.localStorage.length===0){
+        tag.push("main")
+      }else{
+        for (let k =0;k<window.localStorage.length;k++){
+          const t = window.localStorage.key(k)
+          if (t)
+            tag.push(t)
+        }
+      }
+      return tag
+    })()
+  } )  
 });
 async function files() {
   const w = await getWorker()
@@ -331,8 +336,7 @@ function switchView(direction:string) {
     return;
   }  
   refreshCamera(direction,solidControlConfig.isOrthographic,solidControlConfig.MaxSize)
-}  
- 
+}   
 const DownHandle = (fn:(e:any)=>Promise<void>|void)=>{
   const {Axes,Grid } = solidControlConfig 
   solidControlConfig.Axes=false;
@@ -346,7 +350,6 @@ const DownHandle = (fn:(e:any)=>Promise<void>|void)=>{
 const getContext = (Context: ThrelteContext<WebGLRenderer>)=>{
   solidControlConfig.Context = Context
 }
-//let editBtn:HTMLAnchorElement
 const openEditPage = ()=>{
   const width =window.screen.width/2;
   const height =window.screen.height ;
@@ -369,7 +372,7 @@ const openEditPage = ()=>{
  <OrthoScene {geometrys} {solidControlConfig}  {getContext} ></OrthoScene>
 </Canvas>  
  
- <Menu    >
+<Menu>
 <MainMenu show={showMenu}  ></MainMenu>
 {#if showMenu}
 <Camera {Clickhandle}   ></Camera>

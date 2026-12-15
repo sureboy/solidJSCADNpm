@@ -1,14 +1,23 @@
 // http.ts
 
 export class HttpError extends Error {
+  status: number;
+  statusText: string;
+  url: string;
+  body?: unknown;
+
   constructor(
-    public status: number,
-    public statusText: string,
-    public url: string,
-    public body?: unknown,
+    status: number,
+    statusText: string,
+    url: string,
+    body?: unknown,
   ) {
     super(`HTTP ${status} ${statusText} - ${url}`);
     this.name = 'HttpError';
+    this.status = status;
+    this.statusText = statusText;
+    this.url = url;
+    this.body = body;
   }
 }
 

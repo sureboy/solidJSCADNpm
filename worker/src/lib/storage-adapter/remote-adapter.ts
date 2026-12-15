@@ -1,5 +1,5 @@
 // remote-adapter.ts
-import {
+import type {
   //StorageAdapter,
   Encoding,
   EntryInfo,
@@ -8,9 +8,9 @@ import {
   RemoteEndpoints,
   HeadersProvider,
   RemoteStorageOptions
-} from './types';
-import  { StorageAdapter   } from './adapter'; 
-import { request, RequestOptions, HttpError } from './http.js';
+} from './types.ts';
+import  { StorageAdapter   } from './adapter.ts'; 
+import { request,type RequestOptions, HttpError } from './http.ts';
 
 
 

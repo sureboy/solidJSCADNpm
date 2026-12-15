@@ -5,7 +5,7 @@ import { OPFSStorage } from './opfs.ts';
 import { IDBStorage } from './idb.ts';
 import { NodeFSStorage } from './nodefs.ts';
 import { RemoteStorageAdapter } from './remote-adapter.ts';
-function isNode(): boolean {
+export function isNode(): boolean {
   return typeof process !== 'undefined' && 
          process.versions != null && 
          process.versions.node != null;
