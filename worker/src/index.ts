@@ -3,8 +3,8 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'node:path';
 import {type baseConfig,defaultConfig} from '#lib/utils/baseConfig.ts'
 export { startHttp } from './http.ts';
-import path from 'path';  
-import { pathToFileURL } from 'url';
+//import path from 'path';  
+//import { pathToFileURL } from 'url';
 //const workerPath = import.meta.resolve('./worker.ts');
 //const worker = new Worker(pathToFileURL(workerPath));
 let worker:Worker|undefined = undefined

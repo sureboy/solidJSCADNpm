@@ -3,7 +3,7 @@
 import DownMenu from "#lib/components/DownMenu.svelte"; 
 import { Canvas } from '@threlte/core'
 import Menu from '#lib/components/Menu.svelte'   
-import { csg2Geo,type csgObj } from "#lib/function/csg2Three.js"; 
+//import { csg2Geo,type csgObj } from "#lib/function/csg2Three.js"; 
 import { onMount } from 'svelte'; 
 import {  Vector3,WebGLRenderer } from 'three';
 import OrthoScene,{
@@ -21,16 +21,9 @@ import { getWorker,terminateWorker } from '#lib/worker/globalWorker.ts';
 //import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 //import { getWorker,terminateWorker } from '#lib/worker/globalWorker.js';
 import {downloadOpfsAsTarGz} from '#lib/function/tar.ts'
-import {
-  BufferGeometry,
-} from "three";  
-//import type {EntryInfo,ListDirectoryOptions,WriteStream,RemoteStorageOptions} from "worker/src/lib/storage-adapter/types.ts"
+import {handleViewMsg} from '#lib/components/viewMsg.svelte'
 
-//    import { blob } from 'node:stream/consumers';
-//import {postMain,onMainMessage,getTransferableList} from "worker/src/lib/utils/workerLib.js"
-//import { dev } from '$app/env';
-//    import { loadConfigFromFile } from 'vite';
-//let DirInfo:DirInfoType|undefined =$state(undefined)
+
 let geometrys:geometrysType = $state([])
 let stopTicker = $state(false) 
 let showMenu = $state(false) 
@@ -73,43 +66,32 @@ const Clickhandle=(k:string|{[key:string]:any}|null)=>{
   }
 }  
 
+const setMaxSize = (geometrys:geometrysType)=>{
+  //const sizeArray = []
+  const MaxSize = new Vector3(); 
+  geometrys.forEach((v)=>{
+    v.geometry.forEach(g=>{ 
+      g.geo.computeBoundingBox();
+      const box = g.geo.boundingBox;
+      const size = new Vector3(); 
+      box?.getSize(size) 
+      if (size.x>MaxSize.x) MaxSize.setX(size.x)
+      if (size.y>MaxSize.y) MaxSize.setY(size.y)
+      if (size.z>MaxSize.z) MaxSize.setZ(size.z)
 
-const setMaxSize = (geometry:BufferGeometry)=>{
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox;
-  const size = new Vector3(); 
-  box?.getSize(size) 
-  if (size.x>solidControlConfig.MaxSize.x) solidControlConfig.MaxSize.setX(size.x)
-  if (size.y>solidControlConfig.MaxSize.y) solidControlConfig.MaxSize.setY(size.y)
-  if (size.z>solidControlConfig.MaxSize.z) solidControlConfig.MaxSize.setZ(size.z)
-
-  let helpSize = size.x>size.z?size.x:size.z;
-  if (size.y>helpSize){
-    helpSize = size.y
+      //sizeArray.push(size)
+    })
+  })
+  
+  solidControlConfig.MaxSize.set(MaxSize.x,MaxSize.y,MaxSize.z)
+  let helpSize = MaxSize.x>MaxSize.z?MaxSize.x:MaxSize.z;
+  if (MaxSize.y>helpSize){
+    helpSize = MaxSize.y
   }
   if (helpSize>solidControlConfig.GridSize ){
     solidControlConfig.GridSize  = Math.ceil(helpSize )+1 
   } 
-}
-const updateGeometrys = (data:{tag:string}&csgObj)=>{
-  //console.log("update",data)
-  const geo = csg2Geo(data,{} )
-  if (geo){ 
-    //console.log(geo);
-    (()=>{
-      for (const g of geometrys){
-        if (g.tag===data.tag){
-          g.geometry.push(geo)  
-          return
-        }
-      }
-      geometrys.push( {geometry:[geo],tag:data.tag,show:true })
-      //console.log("push",geometrys.length)
-    })()  
-
-    setMaxSize(geo.geo) 
-  }  
-}
+} 
 const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
   let text = ""
   if (e.data.err.message){
@@ -168,10 +150,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
   })
 }
 
-onMount(async () => {  
-  //let rootUrl = decodeURIComponent( window.location.hash.slice(1))
-  //if (!rootUrl){
- 
+onMount(async () => {   
     const r = await fetch("/src/package.json")
     if (!r.ok){
       return;
@@ -194,49 +173,18 @@ onMount(async () => {
   //}
  
   const w = await getWorker((e:any)=>{
-    if (e.data.err ){
+
+    const newData =  e.data;
+    handleViewMsg(newData,
+    {get:(()=>geometrys),
+    clear:()=>{geometrys=[]}},
+    (v)=>{
+      w.postMessage(v)
+    })
+    if (newData.err ){
       errMessageHandle(e)  
       return; 
     }  
-    const newData =  e.data;
-    if (newData.tag){ 
-      updateGeometrys(newData)
-    }
-    if (newData.list){ 
-      geometrys = []
-      //console.log(newData)
-      moduleInit( 
-      { get geometrys() { return geometrys; }, 
-        Clickhandle:( v: string ,e: boolean)=>{
-          //let tag = (window.localStorage.getItem("main") ||"").split(",")
-          if (e){
-            window.localStorage.setItem(v,"show"  );
-            (()=>{ 
-              for (const g of geometrys){
-                if (g.tag ===v){
-                  g.show = true
-                  return
-                }
-              } 
-              w.postMessage({tag:[v] }) 
-            })()
-          }else{
-            window.localStorage.removeItem(v)
-            for (const g of geometrys){
-              if (g.tag ===v){
-                g.show=false
-                return
-              }
-            }
-            
-          }          
-        },
-        //key:"",
-        //path:"test",
-        list:newData.list,
-        //option:newData.option
-      } ) 
-    }
     if (newData.option){
       setOptionBtn(newData.option,(option:any)=>{
         //getWorker().then(w=>{
@@ -248,8 +196,7 @@ onMount(async () => {
           if (t)
             tag.push(t)
         }
-        w.postMessage({tag,option})
-        //})
+        w.postMessage({tag,option}) 
       })
     }
     if (newData.start){
@@ -263,7 +210,8 @@ onMount(async () => {
     }
     if (newData.end){
       clearTimeout(refreshCameraTimer)
-      refreshCameraTimer = setTimeout(()=>{
+      setMaxSize(geometrys)
+      refreshCameraTimer = setTimeout(()=>{ 
         refreshCameraInit(solidControlConfig  )
       },1000) as any
       
@@ -283,9 +231,9 @@ onMount(async () => {
       })
 
       //console.log("end",dom)
-    }
-
+    } 
   }) 
+
   w.postMessage({
     includeImport ,
     StorageOptions:{remote:{

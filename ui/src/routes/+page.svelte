@@ -16,7 +16,7 @@ import {type ThrelteContext } from '@threlte/core'
 import {
   BufferGeometry,
 } from "three";  
-
+import {handleViewMsg} from '#lib/components/viewMsg.svelte'
 import { dev } from '$app/env';
 //    import { loadConfigFromFile } from 'vite';
 let geometrys:{
@@ -118,72 +118,20 @@ const runEvent =  (main:string=window.localStorage.getItem("main")||"main")=>{
     stopTicker=false
     beginTime=Date.now() 
     tickRunTime() 
+
   }
   eventSource.onmessage = async (event) => {
     const newData = JSON.parse(event.data);
     //console.log(newData) 
-    if (newData.index){ 
-      for (const [k,v] of Object.entries(newData)){ 
-        if (v && typeof v ==="object"  && "url" in v && "__type" in v){
-          try{
-            const res  = await fetch(v.url as string) 
-            if (!res.ok){
-              return
-            }
-            const data = await  res.arrayBuffer() 
-            if (v.__type!=="ArrayBuffer"){
-              const Ctor = (globalThis as any)[v.__type as string];
-              if (Ctor) {
-                newData[k] = new Ctor(data);
-                continue
-              }
-            }
-            newData[k] = data 
-          }catch(err){
-            console.error(err)
-            return
-            //newData[k]=undefined
-          }        
-        } 
-      }
-      updateGeometrys(newData)
-    } 
-    if (newData.list){ 
-      //console.log(newData)
-      moduleInit( 
-      { get geometrys() { return geometrys; }, 
-        Clickhandle:( v: string ,e: boolean)=>{
-          //let tag = (window.localStorage.getItem("main") ||"").split(",")
-          if (e){
-            window.localStorage.setItem(v,"show"  );
-            (()=>{ 
-              for (const g of geometrys){
-                if (g.tag ===v){
-                  g.show = true
-                  return
-                }
-              } 
-              //w.postMessage({tag:[v] }) 
-            })()
-          }else{
-            window.localStorage.removeItem(v)
-            for (const g of geometrys){
-              if (g.tag ===v){
-                g.show=false
-                return
-              }
-            }
-            
-          }          
-        },
-        //key:"",
-        //path:"test",
-        list:newData.list,
-        //option:newData.option
-      } ) 
+    handleViewMsg(newData,
+    {get:(()=>geometrys),
+    clear:()=>{geometrys=[]}},
+    (v)=>{
+      //w.postMessage(v)
+    })
    
        
-    }
+    //}
   };
   eventSource.onerror = (err) => {
     //console.error('SSE 错误:', err); 

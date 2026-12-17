@@ -6,10 +6,16 @@ import {
     OrthographicCamera,
     PerspectiveCamera, 
     WebGLRenderer,
+    BufferGeometry,
+    
     //Matrix4 
     //Matrix4
     //normalMaterial: THREE.MeshNormalMaterial;
 } from 'three';
+import type {
+  NormalBufferAttributes,BufferGeometryEventMap,
+  MeshPhongMaterialParameters,LineBasicMaterialParameters,TypedArray,
+  Matrix4Tuple} from "three"  ;
 import {type ThrelteContext } from '@threlte/core'
 export type ConfigType = {
   //geometrys:{geometry:any,material:any,type:string}[],
@@ -29,8 +35,10 @@ export type geometrysType = {
   geometry:{
     type:string, 
     material:any,
-    geo:any,
-    transforms:any
+     
+    geo: BufferGeometry<NormalBufferAttributes, BufferGeometryEventMap>;
+ 
+    transforms: Matrix4Tuple | undefined
   }[], show:boolean,tag:string,position?:{x:number,y:number,z:number}
   //transforms: any
 }[]

@@ -167,7 +167,7 @@ const runFunction =async (tag:string)=>{
     if (db.then){
       db = await db
     }
-    //let index = 0
+    let index = 0
     //console.log(db)
     await getCsgObjArray(db,tag,async (msg: any)=>{ 
       //if (!msg){
@@ -177,7 +177,8 @@ const runFunction =async (tag:string)=>{
       let transfer:Transferable[] = [] 
       getTransferableList(msg,transfer)
       //msg.tag = tag
-      postMain(msg,transfer) 
+      index++
+      postMain(Object.assign(msg,{index}),transfer) 
     })
   }catch(e){
 

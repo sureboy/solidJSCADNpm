@@ -29,7 +29,8 @@ const Config:baseConfig = {
 
 const tmp = new Map<string,ArrayBuffer>()
 const tmpJson = new Map<string,string[]>()
-const tmpInit = {}
+let tmpInit = {}
+let indexFile =""
 //let tmpMain = "main"
 let lastTime:Number = 0
 function* chunks(buf: Buffer, size = 64 * 1024) {
@@ -40,9 +41,9 @@ function* chunks(buf: Buffer, size = 64 * 1024) {
 const reloadWorker = ()=>{
   postMessage({shutdown:true})
   let w = startWorker(Config) 
-
-  w.addListener("message",(v)=>{
-    //console.log(v)
+  //w.on("message",)
+  w.on("message",(v)=>{
+    console.log(v)
     if (v.list){ 
       Object.assign(tmpInit,v)
     }
@@ -64,8 +65,8 @@ const reloadWorker = ()=>{
         includeImport[n] =  new URL( "/modules/"+n , "http://localhost:3000").toString()
       }
     }
-    const indexFile =  join(Config.srcDir,name)
-    console.log(indexFile)
+    indexFile =  join(Config.srcDir,name)
+    //console.log(indexFile)
     //    const target = path.resolve(defaultConfig.srcDir  , event.name);
     //    let fileName = pathToFileURL(target).href 
     w.postMessage({
@@ -117,10 +118,54 @@ startHttp(Config,(app)=>{
   })
   app.get("/start/*tag",async (req,res)=>{
     let  tag  = req.params.tag;
+    //const REL = tag.join("_")
+    let tmpMsg:string[] =[]
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
     res.write(`data: ${JSON.stringify(tmpInit)}\n\n`)
+    const handleMsg =(msg:any)=>{
+      console.log(msg)
+      if (msg.tag){
+        
+        //tmp.set(`${REL+currMainFunctionName}${msg.index}`,msg)
+        const jsonDB = JSON.stringify(
+          msg,(k:string,v:any)=>{
+          const val = binaryReplacer(v)
+          try{
+            if (val.__type){
+              const tmpName = encodeURIComponent(`${indexFile+msg.tag}${msg.index}${k}`)
+              tmp.set(tmpName,val.data)
+              return {__type:val.__type,url:"/tmp/"+tmpName}
+            }
+          }catch(e){
+            //console.error(e)
+          } 
+          return val 
+        })
+        tmpMsg.push(jsonDB)
+        //tmp.set(REL+msg.main,jsonDB)
+        res.write(`data: ${jsonDB}\n\n`)
+      }else{
+        const jsonDB = JSON.stringify(msg)
+        tmpMsg.push(jsonDB)
+        res.write(`data: ${jsonDB}\n\n`)
+      } 
+      //res.write(`data: ${JSON.stringify(e)}\n\n`);
+      if (msg.end ){
+        
+        worker.removeListener("message",handleMsg)
+        res.end()
+      }
+    }
+    worker.addListener("message",handleMsg)
+    worker.postMessage({tag})
+    res.on("close",()=>{
+      worker.removeListener("message",handleMsg)
+    })
+    res.on("error",()=>{
+      worker.removeListener("message",handleMsg)
+    })
   })
   app.get("/run/:tag",async (req,res)=>{
     let { tag } = req.params;
