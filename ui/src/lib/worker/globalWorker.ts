@@ -1,23 +1,27 @@
-let globalWorker: Worker | null = null; 
+import MyWorker from 'worker/src/worker.ts?worker';
+import MyWorkerAgent from 'worker/src/workerAgent.ts?worker';
+//let globalWorker: Worker | null = null; 
  
-export async function getWorker(onmessage?:(e:MessageEvent)=>void) {
+export async function getWorker(onmessage?:(e:MessageEvent)=>void,runOnServer?:boolean ) {
 
-  if (!globalWorker) {
+  //if (!globalWorker) {
+    
     try{ 
-      globalWorker = new (await import(`worker/src/worker.ts?worker`)).default() || null; 
+      const globalWorker =runOnServer?new MyWorkerAgent():new MyWorker()// new (await import(`${workerPath}?worker`)).default() || null; 
       if (globalWorker && onmessage){
         globalWorker.onmessage = onmessage;
       }
+      return globalWorker;
     }catch(err){
       //console.error(err)
       throw err;
       
     } 
-  }
-  return globalWorker;
+  //}
+  
 }
-
+/*
 export function terminateWorker() {
   globalWorker?.terminate();
   globalWorker = null;
-}
+}*/

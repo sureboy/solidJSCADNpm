@@ -134,7 +134,7 @@ const geometries = {
 /**
  * 递归遍历 db（支持嵌套数组），对每个非数组元素调用 getCsgObj 并通过 back 回调
  */
-export const getCsgObjArray =async (db:  Geo[]|Geo,tag:string, back: BackCallback) => {
+export const getCsgObjArray =async (db:  Geo[]|Geo,  back: BackCallback) => {
   const arrayReturn =async (v: Geo[]|Geo , fn: (item: Geo ) =>Promise<void>)=> {
     if (Array.isArray(v)) {
       for (let _v of v){ 
@@ -152,7 +152,7 @@ export const getCsgObjArray =async (db:  Geo[]|Geo,tag:string, back: BackCallbac
     await arrayReturn(db,async (v) => {
       const result =await getCsgObj(v);
       if (result){
-        await back(Object.assign(result,{tag}));
+        await back(result);
         //index++;
       }   else{
         //if (v)

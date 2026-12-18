@@ -116,6 +116,9 @@ startHttp(Config,(app)=>{
       return;
     }    
   })
+  app.get("/init",(req,res)=>{
+    res.json(tmpInit)
+  })
   app.get("/start/*tag",async (req,res)=>{
     let  tag  = req.params.tag;
     //const REL = tag.join("_")
@@ -123,7 +126,8 @@ startHttp(Config,(app)=>{
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
-    res.write(`data: ${JSON.stringify(tmpInit)}\n\n`)
+    //res.write(`data: ${JSON.stringify(tmpInit)}\n\n`)
+    const key = Date.now().toString(32).slice(4);
     const handleMsg =(msg:any)=>{
       console.log(msg)
       if (msg.tag){
@@ -159,11 +163,13 @@ startHttp(Config,(app)=>{
       }
     }
     worker.addListener("message",handleMsg)
-    worker.postMessage({tag})
+    worker.postMessage({tag,key})
     res.on("close",()=>{
+      console.log("close")
       worker.removeListener("message",handleMsg)
     })
-    res.on("error",()=>{
+    res.on("error",(err)=>{
+      console.error(err)
       worker.removeListener("message",handleMsg)
     })
   })

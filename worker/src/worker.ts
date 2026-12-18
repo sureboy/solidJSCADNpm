@@ -161,7 +161,7 @@ const errHandle =async (e:Error)=>{
   //fetch("/err",{method:"POST",body:err})
   console.error(e)
 }
-const runFunction =async (tag:string)=>{
+const runFunction =async (tag:string,key?:string)=>{
   try{ 
     let db = defaultOption.mod[ tag ](defaultOption.option)
     if (db.then){
@@ -169,7 +169,7 @@ const runFunction =async (tag:string)=>{
     }
     let index = 0
     //console.log(db)
-    await getCsgObjArray(db,tag,async (msg: any)=>{ 
+    await getCsgObjArray(db,async (msg: any)=>{ 
       //if (!msg){
       //  return
       //}; 
@@ -178,7 +178,7 @@ const runFunction =async (tag:string)=>{
       getTransferableList(msg,transfer)
       //msg.tag = tag
       index++
-      postMain(Object.assign(msg,{index}),transfer) 
+      postMain(Object.assign(msg,{index,key,tag}),transfer) 
     })
   }catch(e){
 
@@ -259,29 +259,30 @@ onMainMessage(async (event) => {
     }
     postMain({files})
   }
-
+ 
   if (event.name || event.tag){ 
      postMain({start:true})
-  }
+  } 
   if (event.name  ) { 
     defaultOption.index = event.name
     await start(event.name) 
   }
 
   if (  event.tag) { 
+    //postMain({start:true})
     defaultOption.oldTag=[]
     for (let tag of (event.tag as string[]) ){ 
       //console.log(tag,defaultOption.list)
       if (!defaultOption.list.includes(tag)){
         continue 
       }  
-      await runFunction(tag) 
+      await runFunction(tag,event.key) 
       defaultOption.oldTag.push(tag)
     }
     
     if (defaultOption.oldTag.length===0 && defaultOption.list.length>0){
       let tag = defaultOption.list.includes("main") ?"main":defaultOption.list[0]
-      await  runFunction(tag) 
+      await  runFunction(tag,event.key) 
       defaultOption.oldTag.push(tag)
     }
     

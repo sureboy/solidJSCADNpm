@@ -5,7 +5,7 @@ import {
 } from 'worker/src/lib/function/ImportParser'
 //let value = $state(newPackageCode)
 let channel: BroadcastChannel|undefined // = undefined
-let key = Date.now().toString(32).slice(4);
+const key = Date.now().toString(32).slice(4);
 const globalOpt = {
     index:"",
     list:[] 

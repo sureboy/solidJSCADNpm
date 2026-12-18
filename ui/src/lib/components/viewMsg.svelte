@@ -98,7 +98,7 @@ export const handleViewMsg = (newData:{
         //path:"test",
         list:newData.list,
         //option:newData.option
-      } ) 
+      }) 
     }
  
      

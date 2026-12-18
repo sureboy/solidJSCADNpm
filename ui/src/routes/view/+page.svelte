@@ -16,7 +16,7 @@ import MainMenu ,{moduleInit,setOptionBtn} from "#lib/components/MainMenu.svelte
 //import Exchange,{QRCodeHandle } from '#lib/components/Exchange.svelte';  
 import {type ThrelteContext } from '@threlte/core'
 //import tsBlankSpace from "ts-blank-space";
-import { getWorker,terminateWorker } from '#lib/worker/globalWorker.ts';
+import { getWorker } from '#lib/worker/globalWorker.ts';
 //import {type DirInfoType} from "#lib/function/fileHandle.ts"
 //import {type DirInfoType,type DirHandleType,createDirInfo} from "#lib/function/fileHandle.ts"
 //import { getWorker,terminateWorker } from '#lib/worker/globalWorker.js';
@@ -151,35 +151,55 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
 }
 
 onMount(async () => {   
-    const r = await fetch("/src/package.json")
-    if (!r.ok){
-      return;
+
+  const baseUrl = new URL('/src/',window.location.origin)
+  const cadConfig = await fetch(new URL("solidjscad.json",baseUrl))
+  let runOnServer = false
+  if (cadConfig.ok){
+    const cadconf = await cadConfig.json()
+    if ('runOn' in cadconf)
+    runOnServer = cadconf['runOn'] ==="server"
+  }
+  try{
+    const hashConfig =JSON.parse(decodeURIComponent( window.location.hash.slice(1)))
+    if ('runOn' in hashConfig){
+      runOnServer = hashConfig['runOn'] ==="server"
     }
-     let rootUrl = import.meta.url
-    const pkgOpt =await r.json()
-    if (pkgOpt.main){
-      rootUrl = new URL(pkgOpt.main,window.location.origin+"/src/").href
-      //console.log(rootUrl,window.location)
+    
+  }catch(e){}
+
+  //console.log(runOnServer)
+  //await fetch("/")
+  //console.log(baseUrl)
+  const r = await fetch(new URL("package.json",baseUrl))
+  if (!r.ok){
+    return;
+  }
+  let rootUrl = baseUrl.href
+  const pkgOpt =await r.json()
+  if (pkgOpt.main){
+    rootUrl = new URL(pkgOpt.main,baseUrl).href
+    //console.log(rootUrl,window.location)
+  }
+  if (pkgOpt.name){
+    solidControlConfig.title = pkgOpt.name
+  }
+  let includeImport:{[k:string]:string}={}
+  if (pkgOpt.dependencies){
+    for (let n of Object.keys(pkgOpt.dependencies)){
+      includeImport[n] =  new URL( "/modules/"+n , baseUrl).toString()
     }
-    if (pkgOpt.name){
-      solidControlConfig.title = pkgOpt.name
-    }
-    let includeImport:{[k:string]:string}={}
-    if (pkgOpt.dependencies){
-      for (let n of Object.keys(pkgOpt.dependencies)){
-        includeImport[n] =  new URL( "/modules/"+n , rootUrl).toString()
-      }
-    }
-  //}
+  } 
  
   const w = await getWorker((e:any)=>{
 
     const newData =  e.data;
+    console.log("newData",newData)
     handleViewMsg(newData,
     {get:(()=>geometrys),
     clear:()=>{geometrys=[]}},
     (v)=>{
-      w.postMessage(v)
+      w?.postMessage(v)
     })
     if (newData.err ){
       errMessageHandle(e)  
@@ -196,7 +216,7 @@ onMount(async () => {
           if (t)
             tag.push(t)
         }
-        w.postMessage({tag,option}) 
+        w?.postMessage({tag,option}) 
       })
     }
     if (newData.start){
@@ -232,9 +252,11 @@ onMount(async () => {
 
       //console.log("end",dom)
     } 
-  }) 
+  },runOnServer
+  //runOnServer?"worker/src/workerAgent.ts":undefined
+) 
 
-  w.postMessage({
+  w?.postMessage({
     includeImport ,
     StorageOptions:{remote:{
       baseUrl:rootUrl,//.slice(0,i+1)
@@ -261,18 +283,18 @@ async function files() {
   return new Promise<any[]>((resolve ,reject)=>{ 
     const t =setTimeout(() => {
       reject('time out')
-        w.removeEventListener('message',getList)
+        w?.removeEventListener('message',getList)
     }, 3000);
     const getList = (e:MessageEvent)=>{
       if (e.data.files){
         
-        w.removeEventListener('message',getList)
+        w?.removeEventListener('message',getList)
         resolve(e.data.files)
         clearTimeout(t)
       }
     }
-    w.addEventListener('message',getList) 
-    w.postMessage({files:true})
+    w?.addEventListener('message',getList) 
+    w?.postMessage({files:true})
   })  
 }
 function switchView(direction:string) {
