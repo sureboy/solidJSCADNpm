@@ -4,8 +4,7 @@ const runEvent =  (url:string|URL)=>{
   const eventSource = new EventSource(url);
   //fetch("http://localhost:3000/run")
   eventSource.onopen = ()=>{
-     postMain({start:true})
-
+    postMain({start:true})
   }
   eventSource.onmessage = async (event) => {
     const msg = JSON.parse(event.data);
@@ -54,15 +53,23 @@ const runEvent =  (url:string|URL)=>{
 }
 const baseUrl = new URL('/start/',self.location.origin)
 
-fetch(new URL('/init',self.location.origin)).then(r=>{
-    if (r.ok){
-        r.json().then(db=>{
-            postMain(db)
-        })
-    }
-})
+
 onMainMessage(async (event) => {
     console.log(event)
+    if (event.name){
+        await fetch(new URL('/init',self.location.origin),{
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',   // ⚠️ 必须,否则 req.body 是 undefined
+            },
+            body:JSON.stringify(event)}).then(r=>{ 
+            if (r.ok){
+                r.json().then(db=>{
+                    postMain(db) 
+                }) 
+            }
+        })
+    }
     if (event.tag){
         runEvent(new URL((event.tag as string[]).join("/"),baseUrl))
         

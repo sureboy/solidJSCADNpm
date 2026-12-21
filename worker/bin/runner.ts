@@ -4,22 +4,24 @@ import {  type baseConfig} from '#lib/utils/baseConfig.ts'
 import {binaryReplacer} from '#lib/utils/workerLib.ts'; 
 import { Readable } from "node:stream";
 //import type { Response as ExpressResponse } from 'express';
-//import path from 'path';
+import path from 'path';
 import {maxMtimeRecursive} from '#lib/utils/walkFile.ts'
 import fs from 'fs';
 import  { pipeline }  from "stream/promises" ;
 import {tmpdir} from 'os'; 
 //import { fileURLToPath,pathToFileURL } from 'url';
-import { join,resolve } from 'path';
+//import { join,resolve } from 'path';
 import { 
   //fileURLToPath,
   pathToFileURL 
 } from 'url';
+import { Worker } from 'worker_threads';
+//import { rejects } from 'node:assert';
 //import * as path from 'path'; 
 //import { worker } from 'node:cluster';
 
 const Config:baseConfig = {
-  logDir:join(tmpdir(), 'solidjscad-storage'),
+  logDir:path.join(tmpdir(), 'solidjscad-storage'),
   srcDir:process.cwd(),
   Port:3000,
   index:  JSON.parse(fs.readFileSync('./package.json','utf-8')).main||"./src/index.js"
@@ -29,7 +31,7 @@ const Config:baseConfig = {
 
 const tmp = new Map<string,ArrayBuffer>()
 const tmpJson = new Map<string,string[]>()
-let tmpInit = {}
+
 let indexFile =""
 //let tmpMain = "main"
 let lastTime:Number = 0
@@ -38,48 +40,43 @@ function* chunks(buf: Buffer, size = 64 * 1024) {
     yield buf.subarray(i, i + size);
   }
 }
-const reloadWorker = ()=>{
+const reloadWorker =async ()=>{
   postMessage({shutdown:true})
   let w = startWorker(Config) 
   //w.on("message",)
-  w.on("message",(v)=>{
-    console.log(v)
-    if (v.list){ 
-      Object.assign(tmpInit,v)
-    }
-  })
-  //const _opt = Object.assign({},defaultConfig,opt)
-  const target = resolve(Config.srcDir  ,"package.json");
-  const packageJson = pathToFileURL(target).href
-  import(packageJson, {
-    with: { type: "json" }
-  }).then(({default:packageJson})=>{
-    console.log(packageJson)
-    let name = packageJson.main as string;
-    if (name.startsWith("/")){
-      name = "."+name
-    }
-    let includeImport:{[k:string]:string}={}
-    if (packageJson.dependencies){
-      for (let n of Object.keys(packageJson.dependencies)){
-        includeImport[n] =  new URL( "/modules/"+n , "http://localhost:3000").toString()
+  return new Promise<{w:Worker,init:any}>((resolve,rejects)=>{
+    const setInit = (v:any)=>{
+      if (v.list){ 
+        //Object.assign(tmpInit,v)
+        w.removeListener("message",setInit) 
+        resolve({w,init:v})
       }
     }
-    indexFile =  join(Config.srcDir,name)
-    //console.log(indexFile)
-    //    const target = path.resolve(defaultConfig.srcDir  , event.name);
-    //    let fileName = pathToFileURL(target).href 
-    w.postMessage({
-      //includeImport,
-      //StorageOptions:{baseDir:path.dirname(indexFile)},
-      name:pathToFileURL(indexFile).href,
-      //tag:["main"]
+    w.addListener("message",setInit)
+    const target = path.resolve(Config.srcDir  ,"package.json");
+    const packageJson = pathToFileURL(target).href
+    import(packageJson, {
+      with: { type: "json" }
+    }).then(({default:packageJson})=>{
+      let name = packageJson.main as string;
+      if (name.startsWith("/")){
+        name = "."+name
+      }
+
+      if (name.startsWith("/")){
+        name = "."+name
+      }
+      indexFile =  path.join(Config.srcDir,name)
+      w.postMessage({ 
+        name:pathToFileURL(indexFile).href, 
+      }) 
     })
   })
-  return w
+  //return w
 }
-let worker = reloadWorker()
-console.log(Config)
+let worker:Worker|undefined= undefined// reloadWorker()
+//console.log(Config)
+let tmpInit = {}
 startHttp(Config,(app)=>{
   
   app.get("/tmp/:token",async (req,res)=>{
@@ -116,11 +113,19 @@ startHttp(Config,(app)=>{
       return;
     }    
   })
-  app.get("/init",(req,res)=>{
-    res.json(tmpInit)
+  
+  app.post("/init",async (req,res)=>{
+    const {name} = req.body
+    const {w,init} = await reloadWorker(name) 
+    //console.log(init)
+    Object.assign(tmpInit,init)
+    worker = w 
+    res.json(init)
+     
   })
   app.get("/start/*tag",async (req,res)=>{
-    let  tag  = req.params.tag;
+    const  tag  = req.params.tag;
+    //console.log(tag)
     //const REL = tag.join("_")
     let tmpMsg:string[] =[]
     res.setHeader('Content-Type', 'text/event-stream');
@@ -129,7 +134,7 @@ startHttp(Config,(app)=>{
     //res.write(`data: ${JSON.stringify(tmpInit)}\n\n`)
     const key = Date.now().toString(32).slice(4);
     const handleMsg =(msg:any)=>{
-      console.log(msg)
+      //console.log(msg)
       if (msg.tag){
         
         //tmp.set(`${REL+currMainFunctionName}${msg.index}`,msg)
@@ -156,21 +161,20 @@ startHttp(Config,(app)=>{
         res.write(`data: ${jsonDB}\n\n`)
       } 
       //res.write(`data: ${JSON.stringify(e)}\n\n`);
-      if (msg.end ){
-        
-        worker.removeListener("message",handleMsg)
+      if (msg.end ){ 
+        worker?.removeListener("message",handleMsg)
         res.end()
       }
     }
-    worker.addListener("message",handleMsg)
-    worker.postMessage({tag,key})
+    worker?.addListener("message",handleMsg)
+    worker?.postMessage({tag,key})
     res.on("close",()=>{
-      console.log("close")
-      worker.removeListener("message",handleMsg)
+      //console.log("close")
+      worker?.removeListener("message",handleMsg)
     })
     res.on("error",(err)=>{
       console.error(err)
-      worker.removeListener("message",handleMsg)
+      worker?.removeListener("message",handleMsg)
     })
   })
   app.get("/run/:tag",async (req,res)=>{
@@ -241,12 +245,12 @@ startHttp(Config,(app)=>{
           res.write(`data: ${jsonDB}\n\n`)
         } 
         if (msg.end){
-          worker.removeListener("message",handMsg)
+          worker?.removeListener("message",handMsg)
           res.end()
         } 
       } 
       postMessage({name:REL,tag,option,reload})
-      worker.addListener("message",handMsg) 
+      worker?.addListener("message",handMsg) 
     } catch (err:any) {
       console.error(err)
       res.status(500).json({ ok: false, error: err.message });

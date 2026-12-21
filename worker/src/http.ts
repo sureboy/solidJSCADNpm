@@ -13,7 +13,7 @@ import type { AddressInfo } from 'node:net';
 //import type { Response as ExpressResponse } from 'express';
 import cors from 'cors';
 import ip from 'ip'
-import qrcode from 'qrcode'
+//import qrcode from 'qrcode'
 import fs from 'fs';
 const TMP_CACHE_DIR = path.join(os.tmpdir(), 'esm-modules-cache');
 fs.mkdirSync(TMP_CACHE_DIR, { recursive: true });
@@ -39,11 +39,13 @@ async function writeErrLog(opt:baseConfig,entry: string) {
   await appendFile(file, entry, "utf8");
   return path.basename(file)
 }
+
 export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>void )=>{ 
     //console.log("solidjscad",t)
     const config = Object.assign({},defaultConfig,opt)
     const app = express();
     app.use(cors());
+    app.use(express.json())
     //const LOG_DIR = join(process.cwd(), "logs");
     //const PORT = opt.Port || 3000; 
     getApp(app) 

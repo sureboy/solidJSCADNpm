@@ -149,7 +149,7 @@ const errMessageHandle =async (e:MessageEvent<{err:any}>)=>{
     }
   })
 }
-
+let worker:Worker|undefined = undefined
 onMount(async () => {   
 
   const baseUrl = new URL('/src/',window.location.origin)
@@ -189,17 +189,15 @@ onMount(async () => {
     for (let n of Object.keys(pkgOpt.dependencies)){
       includeImport[n] =  new URL( "/modules/"+n , baseUrl).toString()
     }
-  } 
- 
-  const w = await getWorker((e:any)=>{
-
+  }  
+  worker = await getWorker((e:any)=>{
     const newData =  e.data;
-    console.log("newData",newData)
+    //console.log("newData",newData)
     handleViewMsg(newData,
     {get:(()=>geometrys),
     clear:()=>{geometrys=[]}},
     (v)=>{
-      w?.postMessage(v)
+      worker?.postMessage(v)
     })
     if (newData.err ){
       errMessageHandle(e)  
@@ -216,7 +214,7 @@ onMount(async () => {
           if (t)
             tag.push(t)
         }
-        w?.postMessage({tag,option}) 
+        worker?.postMessage({tag,option}) 
       })
     }
     if (newData.start){
@@ -254,9 +252,9 @@ onMount(async () => {
     } 
   },runOnServer
   //runOnServer?"worker/src/workerAgent.ts":undefined
-) 
+)
 
-  w?.postMessage({
+  worker?.postMessage({
     includeImport ,
     StorageOptions:{remote:{
       baseUrl:rootUrl,//.slice(0,i+1)
@@ -276,10 +274,10 @@ onMount(async () => {
       }
       return tag
     })()
-  } )  
+  })  
 });
-async function files() {
-  const w = await getWorker()
+async function files(w?: Worker) {
+  //const w = await getWorker()
   return new Promise<any[]>((resolve ,reject)=>{ 
     const t =setTimeout(() => {
       reject('time out')
@@ -348,7 +346,7 @@ const openEditPage = ()=>{
 <Camera {Clickhandle}   ></Camera>
 <DownMenu  DownTarGz={async (name)=>{
     //if (DirInfo)
-    const f = await files()
+    const f = await files(worker)
     console.log(f)
       return downloadOpfsAsTarGz(f,name)
    }}

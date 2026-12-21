@@ -65,13 +65,10 @@ export const handleViewMsg = (newData:{
       updateGeometrys(newData,HandleGeometrys.get())
     }
     if (newData.list){ 
-      HandleGeometrys.clear()
-      //console.log(newData)
+      HandleGeometrys.clear() 
       moduleInit( 
-      { geometrys:HandleGeometrys.get(),
-        //get geometrys() { return geometrys; }, 
-        Clickhandle:( v: string ,e: boolean)=>{
-          //let tag = (window.localStorage.getItem("main") ||"").split(",")
+      { geometrys:HandleGeometrys.get(), 
+        Clickhandle:( v: string ,e: boolean)=>{ 
           if (e){
             window.localStorage.setItem(v,"show"  );
             (()=>{ 
@@ -90,14 +87,10 @@ export const handleViewMsg = (newData:{
                 g.show=false
                 return
               }
-            }
-            
+            }            
           }          
-        },
-        //key:"",
-        //path:"test",
-        list:newData.list,
-        //option:newData.option
+        }, 
+        list:newData.list, 
       }) 
     }
  
