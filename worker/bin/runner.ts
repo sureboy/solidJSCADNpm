@@ -115,8 +115,8 @@ startHttp(Config,(app)=>{
   })
   
   app.post("/init",async (req,res)=>{
-    const {name} = req.body
-    const {w,init} = await reloadWorker(name) 
+    //const {name} = req.body
+    const {w,init} = await reloadWorker() 
     //console.log(init)
     Object.assign(tmpInit,init)
     worker = w 
