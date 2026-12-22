@@ -76,7 +76,7 @@ const reloadWorker =async ()=>{
 }
 let worker:Worker|undefined= undefined// reloadWorker()
 //console.log(Config)
-let tmpInit = {}
+let tmpInit:{option?:any,list?:any} = {}
 startHttp(Config,(app)=>{
   
   app.get("/tmp/:token",async (req,res)=>{
@@ -115,18 +115,26 @@ startHttp(Config,(app)=>{
   })
   
   app.post("/init",async (req,res)=>{
-    //const {name} = req.body
-    const {w,init} = await reloadWorker() 
-    //console.log(init)
-    Object.assign(tmpInit,init)
-    worker = w 
-    res.json(init)
-     
+    
+    const time = await maxMtimeRecursive(Config.srcDir)
+    if (lastTime !==time){ 
+      tmpJson.clear()
+      tmp.clear() 
+      lastTime = time 
+      const {w,init} = await reloadWorker()  
+      Object.assign(tmpInit,init)
+      worker = w  
+    }
+    const option = req.body
+    if (option){
+      worker?.postMessage({option})
+      tmpInit.option = Object.assign(tmpInit.option||{},option)
+    }
+    res.json(tmpInit)
   })
   app.get("/start/*tag",async (req,res)=>{
     const  tag  = req.params.tag;
-    //console.log(tag)
-    //const REL = tag.join("_")
+    const { option } = req.query;
     let tmpMsg:string[] =[]
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -167,7 +175,7 @@ startHttp(Config,(app)=>{
       }
     }
     worker?.addListener("message",handleMsg)
-    worker?.postMessage({tag,key})
+    worker?.postMessage({tag,key,option:(option?JSON.parse(decodeURIComponent(option as string)):{})})
     res.on("close",()=>{
       //console.log("close")
       worker?.removeListener("message",handleMsg)

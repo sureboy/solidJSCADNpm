@@ -236,7 +236,7 @@ onMount(async () => {
       if (!showMenu) showMenu = true
       //eventSource?.close();
       stopTicker=true;
-      console.log("end",newData.end);
+      //console.log("end",newData.end);
       (newData.end as string[]).forEach(tag=>{
         
         const dom = document.getElementsByName(tag)

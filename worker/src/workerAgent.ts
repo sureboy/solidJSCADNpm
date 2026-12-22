@@ -55,14 +55,15 @@ const baseUrl = new URL('/start/',self.location.origin)
 
 
 onMainMessage(async (event) => {
-    console.log(event)
-    if (event.name){
+    console.log("event",event)
+    if (event.name || event.option){
         await fetch(new URL('/init',self.location.origin),{
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',   // ⚠️ 必须,否则 req.body 是 undefined
             },
-            body:JSON.stringify(event)}).then(r=>{ 
+            body:(event.option?JSON.stringify(event.option):undefined)
+        }).then(r=>{ 
             if (r.ok){
                 r.json().then(db=>{
                     postMain(db) 
@@ -71,8 +72,10 @@ onMainMessage(async (event) => {
         })
     }
     if (event.tag){
-        runEvent(new URL((event.tag as string[]).join("/"),baseUrl))
-        
+        const uri = new URL((event.tag as string[]).join("/"),baseUrl)
+        //if (event.option)
+            //uri.searchParams.set('option', encodeURIComponent(JSON.stringify(event.option)));
+        runEvent(uri)
     }
 })
 export {};
