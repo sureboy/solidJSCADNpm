@@ -67,7 +67,8 @@ export const handleViewMsg = (newData:{
     if (newData.list){ 
       HandleGeometrys.clear() 
       moduleInit( 
-      { geometrys:HandleGeometrys.get(), 
+      { 
+        geometrys:HandleGeometrys.get(), 
         Clickhandle:( v: string ,e: boolean)=>{ 
           if (e){
             window.localStorage.setItem(v,"show"  );

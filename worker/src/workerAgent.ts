@@ -52,24 +52,26 @@ const runEvent =  (url:string|URL)=>{
   //  }
 }
 const baseUrl = new URL('/start/',self.location.origin)
-
-
+const initFetch =async (option?:any)=>{
+    await fetch(new URL('/init',self.location.origin),{
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',   // ⚠️ 必须,否则 req.body 是 undefined
+        },
+        body:(option?JSON.stringify(option):undefined)
+    }).then(r=>{ 
+        if (r.ok){
+            r.json().then(db=>{
+                postMain(db) 
+            }) 
+        }
+    })
+}
+//initFetch()
 onMainMessage(async (event) => {
     console.log("event",event)
     if (event.name || event.option){
-        await fetch(new URL('/init',self.location.origin),{
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',   // ⚠️ 必须,否则 req.body 是 undefined
-            },
-            body:(event.option?JSON.stringify(event.option):undefined)
-        }).then(r=>{ 
-            if (r.ok){
-                r.json().then(db=>{
-                    postMain(db) 
-                }) 
-            }
-        })
+        await initFetch(event.option) 
     }
     if (event.tag){
         const uri = new URL((event.tag as string[]).join("/"),baseUrl)

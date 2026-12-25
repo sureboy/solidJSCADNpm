@@ -151,14 +151,14 @@ function renderArrayAsSelect(
         borderRadius: '4px',
         fontSize: '0.875rem',
     });
-
+/*
     // 占位项：允许"不选"
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = data.length === 0 ? '（无可选项）' : '—— 请选择 ——';
     placeholder.selected =comment?false: true;
     select.appendChild(placeholder);
-
+*/
     // 单选默认取数组第一个元素（原数组若有多个元素，只能保留一个，见下方说明）
     //const defaultValue = data.length > 0 ? data[0] : undefined;
 
@@ -167,9 +167,9 @@ function renderArrayAsSelect(
         option.value = String(index);
         option.textContent = formatOptionLabel(item);
         option.dataset.rawValue = JSON.stringify(item);
-        if (comment && Object.is(item, comment)) {
-            option.selected = true;
-        }
+        //if (comment && Object.is(item, comment)) {
+            option.selected = index===0;
+        //}
         select.appendChild(option);
     });
     /*
@@ -484,10 +484,11 @@ export function collectFormData(rootContainer: HTMLElement): any {
         for (let _opt of select.options){
             //console.log(_opt.value)
             //if (_opt.value)
+            if (!_opt.dataset.rawValue)continue;
             if (_opt.selected){
-                arrayList.unshift(JSON.parse(_opt.dataset.rawValue ?? 'null'))
+                arrayList.unshift(JSON.parse(_opt.dataset.rawValue  ))
             }else{
-                arrayList.push(JSON.parse(_opt.dataset.rawValue ?? 'null'));
+                arrayList.push(JSON.parse(_opt.dataset.rawValue ));
             }
         }
  

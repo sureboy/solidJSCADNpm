@@ -13,10 +13,11 @@ export const moduleInit = (
     geometrys:geometrysType,
     Clickhandle?:(value: string ,show: boolean )=>void,
     list:string[], 
+    //mainName?:string,
     //option?:{[k:string]:any}, 
   })=>{ 
   if (menu)menu.innerHTML=""   
-  if (solidName)solidName.textContent = "main"
+  //if (solidName)solidName.textContent = "main"
   tmpDiv.style.display = 'inline' 
   opt.list.forEach(m=>{
     const meshOpt = {position:{x:0,y:0,z:0},color_comment:"",transparent:false,opacity:1}
@@ -104,8 +105,7 @@ export const setOptionBtn = (option:any,Clickhandle:Function)=>{
 }
 </script>
 <script lang="ts">
-
- const {show}:{show:boolean}  = $props() 
+  const {show,title}:{show:boolean,title:string}  = $props() 
 
  //let DialogDiv:HTMLDivElement 
 </script>
@@ -113,7 +113,7 @@ export const setOptionBtn = (option:any,Clickhandle:Function)=>{
 <details>
 <summary bind:this={solidName} style="
 cursor: pointer;height:48px;text-align: left;line-height: 48px;"  >
-...
+{title}
 </summary> 
 
 <div  style="color:white;text-align: center;{show?"":"display:none;"}" id="module_list" bind:this={menu}     >  

@@ -9,10 +9,10 @@ import {STLExporter} from "three/addons/exporters/STLExporter.js" ;
 //let Details:HTMLDetailsElement
 //import { type DirInfoType } from '#lib/function/fileHandle.ts';  
 const {title,DownHandle,
-  DownTarGz,
+  //DownTarGz,
   //show,
   children } :{  
-    DownTarGz?:(fileName:string)=>Promise<void> ,
+  //  DownTarGz?:(fileName:string)=>Promise<void> ,
   DownHandle:  (fn:(e:ThrelteContext<WebGLRenderer>)=>any)=>void, 
   title:string,
   //show:boolean,
@@ -77,21 +77,7 @@ const downPngClick=()=>{
        Function
     </summary>
     <div >
-    <button style="height:48:px;line-height:48px;cursor: pointer;" onclick={async (e)=>{
-      console.log(e)
-      const fileName = `${title}.tar.gz`
-      try{
  
-        if (window.confirm(`Download ${fileName}  now?`)){ 
-          await DownTarGz?.(fileName)
-          //await downloadOpfsAsTarGz(DirInfo,fileName) 
-        }
-      }catch(err){
-        
-        console.error(err)
-        window.alert(err)
-      }
-    }} >Gzip</button>  
           <button style="height:48:px;line-height:48px;cursor: pointer;" onclick={downPngClick} >Png</button>      
 
           <button style="height:48:px;line-height:48px;cursor: pointer;" onclick="{downSTLclick}" >STL</button>  
