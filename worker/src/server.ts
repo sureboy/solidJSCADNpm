@@ -2,7 +2,9 @@
 import { Worker } from 'worker_threads';
 import express from 'express';
 import path from 'node:path';
-import { fileURLToPath,pathToFileURL } from 'url';
+import { 
+  //fileURLToPath,
+  pathToFileURL } from 'url';
 import {type baseConfig,defaultConfig} from './lib/utils/baseConfig.ts'
 import  { pipeline }  from "stream/promises" ;
 import { Readable } from "node:stream";
@@ -10,7 +12,7 @@ import {maxMtimeRecursive} from './lib/utils/walkFile.ts'
 //import {binaryReplacer} from './lib/utils/workerLib.ts'; 
 //import fs from 'fs';
 
-let worker:Worker|undefined = undefined
+//let worker:Worker|undefined = undefined
 const tmp = new Map<string,ArrayBuffer>()
 const tmpJson = new Map<string,string[]>()
 
@@ -23,7 +25,7 @@ function* chunks(buf: Buffer, size = 64 * 1024) {
   }
 } 
 
-export function binaryReplacer( value: any): any|{
+function binaryReplacer( value: any): any|{
   __type:string,data:ArrayBuffer|ArrayBufferLike} {
   // 检测 ArrayBuffer
   if (value instanceof ArrayBuffer) {
@@ -55,38 +57,24 @@ export function binaryReplacer( value: any): any|{
 
   return value;
 }
-export const startWorker = (opt:baseConfig)=>{ 
-  //startHttp()
-  //const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  //console.log(__dirname)
-  //const workerPath = path.join(__dirname, 'worker.ts');
-  console.log("start worker",opt)
-  try{
-    worker = new Worker(opt.workerDir||"./worker.ts") 
-    new Promise<void>((resolve, reject) => {
-        worker?.once('exit', (code:any) => {
-        //console.log("exit")
-        console.log("worker",code)
-        if (code === 0) resolve();
-        else reject(new Error(`worker exited with code ${code}`));
-        });
-        worker?.once('error',(err) =>{
-            console.error(err)
-            reject(err)
-        });   // 别漏了 error，否则错误会挂住
-    });  
-    return worker
-  }catch(err){
+function startWorker(workspacePath: string): Promise<Worker> {
+  return new Promise((resolve, reject) => {
+    // 创建 Worker，__dirname 指向编译后的 js 文件目录
+    const worker = new Worker(workspacePath); 
+    //worker.on('message', resolve); // 接收 worker 返回的结果
+    worker.on('error', reject);    // 捕获 worker 内错误
+    worker.on('exit', (code) => {
+      console.log("exit",code)
+      if (code !== 0) reject(new Error(`解析线程退出，代码：${code}`));
+    });
 
-    console.error(err)
-    throw err;
-  }
+    resolve(worker)
+    // 关键：在扩展销毁时终止线程，避免资源泄漏
+     
+  });
+}
 
-}
-export const postMessage = (msg:any)=>{
-  worker?.postMessage(msg)
-}
-export const initHttp =   (Opt:baseConfig,app: express.Express)=>{
+export const initHttp = (Opt:baseConfig,app: express.Express)=>{
     app.get("/tmp/:token",async (req,res)=>{
         //console.log(req)
         const { token  } = req.params;
@@ -129,14 +117,14 @@ export const initHttp =   (Opt:baseConfig,app: express.Express)=>{
             lastTime = time 
             const workerOpt = await reloadWorker(Opt)  
             if (workerOpt){
-                const {init,w} = workerOpt
+                const {init} = workerOpt
                 Object.assign(tmpInit,init)
-                worker = w   
+                //Opt.worker = w   
             }
         }
         const option = req.body
         if (option){
-            worker?.postMessage({option})
+            Opt.worker?.postMessage({option})
             tmpInit.option = Object.assign(tmpInit.option||{},option)
         }
         res.json(tmpInit)
@@ -174,54 +162,61 @@ export const initHttp =   (Opt:baseConfig,app: express.Express)=>{
                 res.write(`data: ${jsonDB}\n\n`)
             }  
             if (msg.end ){ 
-                worker?.removeListener("message",handleMsg)
+                Opt.worker?.removeListener("message",handleMsg)
                 res.end()
             }
         }
-        worker?.addListener("message",handleMsg)
-        worker?.postMessage({tag,key,option:(option?JSON.parse(decodeURIComponent(option as string)):{})})
+        Opt.worker?.addListener("message",handleMsg)
+        Opt.worker?.postMessage({tag,key,option:(option?JSON.parse(decodeURIComponent(option as string)):{})})
         res.on("close",()=>{
             //console.log("close")
-            worker?.removeListener("message",handleMsg)
+            Opt.worker?.removeListener("message",handleMsg)
         })
         res.on("error",(err)=>{
             console.error(err)
-            worker?.removeListener("message",handleMsg)
+            Opt.worker?.removeListener("message",handleMsg)
         })
     })
-   
 }
-export const reloadWorker = async (opt:baseConfig)=>{
-  postMessage({shutdown:true})
-  let w = startWorker(opt) 
-  if (!w)return  
+const reloadWorker = async (opt:baseConfig)=>{
+  opt.worker?.postMessage({shutdown:true})
+  opt.worker =await startWorker(opt.workerDir||"./worker.ts") 
+  if (!opt.worker)return  
   //w.on("message",)
-  return new Promise<{w:Worker,init:any}>((resolve,rejects)=>{
+  return new Promise<{ init:any}>((resolve,rejects)=>{
     const setInit = (v:any)=>{
+      console.log(v)
       if (v.list){ 
         //Object.assign(tmpInit,v)
-        w?.removeListener("message",setInit) 
-        resolve({w,init:v})
+        opt.worker?.removeListener("message",setInit) 
+        resolve({ init:v})
       }
     }
-    w.addListener("message",setInit)
+    const w = opt.worker?.addListener("message",setInit)
+    console.log("addmsg",w)
     const target = path.resolve(opt.srcDir  ,"package.json");
     const packageJson = pathToFileURL(target).href
+    //console.log(packageJson)
     import(packageJson, {
       with: { type: "json" }
     }).then(({default:packageJson})=>{
       let name = packageJson.main as string;
       if (name.startsWith("/")){
         name = "."+name
-      }
-
+      } 
       if (name.startsWith("/")){
         name = "."+name
       }
       indexFile =  path.join(opt.srcDir,name)
-      w.postMessage({ 
-        name:pathToFileURL(indexFile).href, 
-      }) 
+      console.log(indexFile)
+      try{
+        opt.worker?.postMessage({ 
+          name:pathToFileURL(indexFile).href, 
+        }) 
+      }catch(err){
+        console.log(err)
+      }
+      
     })
   })
   //return w

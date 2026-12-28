@@ -1,6 +1,7 @@
-
+import { Worker } from 'worker_threads';
 export type baseConfig = {
     //__dirname?:string,
+    worker?:Worker,
     workerNum?:number,
     Port?:number,workerDir?:string,
     srcDir:string,uiDir?:string,
