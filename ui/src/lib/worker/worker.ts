@@ -87,6 +87,7 @@ const global:{
     return channel
   })(),
   option:{},
+  /*
   includeImport:(()=>{
     const include_import={}
     fetch("/lib/include_import.json").then(r=>{
@@ -97,7 +98,7 @@ const global:{
       }
     })
     return include_import
-  })()
+  })()*/
 } 
 const postMsg =async (e:any)=>{ 
   if (!e.path){  
@@ -164,7 +165,7 @@ const runFunction =async (tag:string)=>{
     }
     //let index = 0
     //console.log(db)
-    await getCsgObjArray(db,tag,async (msg: any)=>{ 
+    await getCsgObjArray(db,async (msg: any)=>{ 
       //if (!msg){
       //  return
       //}; 

@@ -1,10 +1,10 @@
 import express from 'express';
-import {type baseConfig,defaultConfig} from '#lib/utils/baseConfig.ts'
+import {type baseConfig,defaultConfig} from './lib/utils/baseConfig.ts'
 import { 
     fileURLToPath,
     pathToFileURL 
 } from 'url';
-import * as path from 'path';
+import   path from 'node:path';
 import { build } from 'esbuild';
 import { appendFile, mkdir } from "node:fs/promises";
 import os from 'os';
@@ -88,7 +88,17 @@ export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>voi
         //}else{
             //esbuild 转 esm 
         }
-         const entry = resolveEntry(p, packageConfig);
+        /*
+        if (packageConfig.unpkg){
+            const rel = ['node_modules', ...pkgPath , packageConfig.unpkg].join('/');
+            return res.redirect(302, `/src/${rel}`);
+        }*/
+        return res.status(500).json({
+            error: 'package type not module',
+            package: pkgPath,
+                //message: err?.message,
+        });
+        const entry = resolveEntry(p, packageConfig);
 
         // 缓存 key：包路径 + 版本 + 入口，版本不变则复用
         const cacheKey = createHash('sha256')
@@ -130,10 +140,12 @@ export const startHttp =async (opt:baseConfig,getApp:(app: express.Express)=>voi
             });
         }
     })
-    app.use(express.static(
-        config.uiDir||
-        path.join(path.dirname(fileURLToPath(import.meta.url)),"ui")  
-    )); 
+    if (config.uiDir){
+        app.use(express.static(
+            config.uiDir
+            //path.join(path.dirname(fileURLToPath(import.meta.url)),"ui")  
+        )); 
+    }
     let currentPort =  opt.Port || 3000; ;
     const server = app.listen(currentPort, () => {
         opt.Port = (server.address() as AddressInfo).port

@@ -278,7 +278,16 @@ onMount(async () => {
     for (let n of Object.keys(pkgOpt.dependencies)){
       includeImport[n] =  new URL( "/modules/"+n , baseUrl).toString()
     }
-  }  
+  }
+  const include_import_r =  await fetch("/lib/include_import.json" )
+  if (include_import_r.ok){
+    const db = await include_import_r.json() 
+    for (const k of Object.keys(db)){
+      db[k] = new URL(db[k],window.location.origin).toString()
+    }
+    Object.assign(includeImport,db) 
+  }
+ 
   
 
   worker?.postMessage({

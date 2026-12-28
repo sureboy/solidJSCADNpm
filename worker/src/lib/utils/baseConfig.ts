@@ -2,7 +2,7 @@
 export type baseConfig = {
     //__dirname?:string,
     workerNum?:number,
-    Port?:number,
+    Port?:number,workerDir?:string,
     srcDir:string,uiDir?:string,
     logDir?:string
     index?:string,

@@ -1,79 +1,71 @@
-# Svelte library
+# solidjscad README
 
-Everything you need to build a Svelte library, powered by [`sv`](https://npmjs.com/package/sv).
+This is the README for your extension "solidjscad". After writing up a brief description, we recommend including the following sections.
 
-Read more about creating a library [in the docs](https://svelte.dev/docs/kit/packaging).
+## Features
 
-## Creating a project
+Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
 
-If you're seeing this, you've probably already done this step. Congrats!
+For example if there is an image subfolder under your extension project workspace:
 
-```sh
-# create a new project in the current directory
-npx sv create
+\!\[feature X\]\(images/feature-x.png\)
 
-# create a new project in my-app
-npx sv create my-app
-```
+> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
 
-To recreate this project with the same configuration:
+## Requirements
 
-```sh
-# recreate this project
-npx sv@1.1.1 create --template library --types ts --install npm preview-ui
-```
+If you have any requirements or dependencies, add a section describing those and how to install and configure them.
 
-## Adding features
+## Extension Settings
 
-Add features to your project with `sv add`:
+Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
 
-```sh
-npx sv add
-```
+For example:
 
-For example, to add Tailwind CSS:
+This extension contributes the following settings:
 
-```sh
-npx sv add tailwindcss
-```
+* `myExtension.enable`: Enable/disable this extension.
+* `myExtension.thing`: Set to `blah` to do something.
 
-## Developing
+## Known Issues
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Calling out known issues can help limit users opening duplicate issues against your extension.
 
-```sh
-npm run dev
+## Release Notes
 
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
+Users appreciate release notes as you update your extension.
 
-Everything inside `src/lib` is part of your library, everything inside `src/routes` can be used as a showcase or preview app.
+### 1.0.0
 
-## Building
+Initial release of ...
 
-To build your library:
+### 1.0.1
 
-```sh
-npm pack
-```
+Fixed issue #.
 
-To create a production version of your showcase app:
+### 1.1.0
 
-```sh
-npm run build
-```
+Added features X, Y, and Z.
 
-You can preview the production build with `npm run preview`.
+---
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Following extension guidelines
 
-## Publishing
+Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
 
-Go into the `package.json` and give your package the desired name through the `"name"` option. Also consider adding a `"license"` field and point it to a `LICENSE` file which you can create from a template (one popular option is the [MIT license](https://opensource.org/license/mit/)).
+* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
 
-To publish your library to [npm](https://www.npmjs.com):
+## Working with Markdown
 
-```sh
-npm publish
-```
+You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
+
+* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
+* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
+* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
+
+## For more information
+
+* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
+* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
+
+**Enjoy!**

@@ -99,7 +99,8 @@ const global:{
       }
     })
     return include_import
-  })()*/
+  })()
+  */
 } 
 const postMsg =async (e:any)=>{ 
   if (!e.path){  
@@ -117,33 +118,11 @@ const postMsg =async (e:any)=>{
       console.error(err)
       return
     } 
-  }
-  
-  const p = global.includeImport?.[e.path]  
-  console.log(p,e.path)
-  //if (p)
-  handleCurrentMsg({name:e.path})!.getUri = async ()=>p?p:e.path;  
-    //return;
-  //}
-  /*
-  if (!ispath && URL){
-
-    let rootUri= new URL(import.meta.url).origin
- 
-    handleCurrentMsg({name:e.path})!.getUri = async ()=>{
-      return new URL(
-      "/modules/"+e.path ,
-      rootUri).toString();
-    } 
-    return
   } 
- 
-  handleCurrentMsg({name:e.path})!.getUri = async ()=>{
-    const uri= new URL(
-    e.path ,
-    global.baseUrl).toString();  
-    return uri
-  }*/
+  const p = global.includeImport?.[e.path]  
+  //console.log(p,e.path) 
+  handleCurrentMsg({name:e.path})!.getUri = async ()=>p?p:e.path;  
+
 }
 const errHandle =async (e:Error)=>{
   const err =await parseError(e  ,async (frame)=>{
