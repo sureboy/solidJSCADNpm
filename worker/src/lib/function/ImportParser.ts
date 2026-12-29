@@ -53,9 +53,11 @@ const reloadCurrent =async (c:currentObj,msg:messageObj,postMessage?:(e:any)=>vo
     }  
     Object.assign(c,{db}) 
     if ((msg.name as string).endsWith(".ts")){
+        //const tsBlankSpace =await import("ts-blank-space")
         db = tsBlankSpace(db)
     }
     let tmpEndPos:number = 0; 
+    //const  { init, parse } =  await import('es-module-lexer');
     await init();
     const [imports] = parse(db, msg.name);
     //console.log(imports)

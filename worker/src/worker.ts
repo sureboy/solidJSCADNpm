@@ -25,6 +25,8 @@ const defaultOption:{
   mod:{}, 
   oldTag:[]
 }
+console.log("ready worker")
+postMain({ready:true})
 const updateCode =async (msg:messageObj)=>{
   if (!msg)return 
   handleCurrentMsg(msg,postMsg)

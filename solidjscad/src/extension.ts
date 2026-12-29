@@ -53,12 +53,10 @@ export function activate(context: vscode.ExtensionContext) {
 		const srcDir = vscode.workspace.getWorkspaceFolder(f_[0])!.uri.fsPath;
 		const v = await vscode.workspace.fs.readFile(f_[0]) ;
 		const index = JSON.parse(v.toString()).main||"./src/index.js";
-		const uiDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","src","ui").fsPath;
-		const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","dist","worker.js").fsPath;
-		console.log(workerDir);
-		//console.log(index,srcDir,uiDir);
+		const uiDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","ui").fsPath;
+		//const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","dist","worker.mjs").fsPath;
+		const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","src","worker.ts").fsPath;
 
-		//const {startHttp,initHttp,baseConfig} = await import("worker");
 		const _opt:baseConfig = {
 			...opt,srcDir,uiDir,workerDir,
 			index 
@@ -70,18 +68,6 @@ export function activate(context: vscode.ExtensionContext) {
 		context.subscriptions.push({
 			dispose: () => _opt.worker?.terminate(),
 		});
-		 
-		/*
-		const srcDir =  "";
-		const packageJsonPath = path.join(srcDir,'./package.json');
-		console.log(opt,packageJsonPath);
-		try{
-			const _f = fs.statSync(packageJsonPath);
-		}catch(e){
-			console.error(e);
-			return;
-		} 
-		*/
 	});
 
 	context.subscriptions.push(disposable);

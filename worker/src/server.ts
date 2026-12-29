@@ -10,7 +10,7 @@ import  { pipeline }  from "stream/promises" ;
 import { Readable } from "node:stream";
 import {maxMtimeRecursive} from './lib/utils/walkFile.ts'
 //import {binaryReplacer} from './lib/utils/workerLib.ts'; 
-//import fs from 'fs';
+import fs from 'fs';
 
 //let worker:Worker|undefined = undefined
 const tmp = new Map<string,ArrayBuffer>()
@@ -58,19 +58,25 @@ function binaryReplacer( value: any): any|{
   return value;
 }
 function startWorker(workspacePath: string): Promise<Worker> {
+  console.log('worker path:', workspacePath, fs.existsSync(workspacePath));
   return new Promise((resolve, reject) => {
     // 创建 Worker，__dirname 指向编译后的 js 文件目录
-    const worker = new Worker(workspacePath); 
-    //worker.on('message', resolve); // 接收 worker 返回的结果
-    worker.on('error', reject);    // 捕获 worker 内错误
+    const worker = new Worker(workspacePath,{
+      execArgv: [], // 阻断 --inspect-brk 继承
+    }); 
+    worker.on('online', () => console.log('[worker] online'));
+    worker.once('message', (msg)=>{
+      //console.log(msg)
+      resolve(worker)
+    }); // 接收 worker 返回的结果
+    worker.on('error', (err) => {
+      console.error('[worker] error:', err); // 打印完整错误对象，不是只 reject
+      reject(err);
+    });   // 捕获 worker 内错误
     worker.on('exit', (code) => {
       console.log("exit",code)
       if (code !== 0) reject(new Error(`解析线程退出，代码：${code}`));
-    });
-
-    resolve(worker)
-    // 关键：在扩展销毁时终止线程，避免资源泄漏
-     
+    }); 
   });
 }
 
@@ -180,12 +186,20 @@ export const initHttp = (Opt:baseConfig,app: express.Express)=>{
 }
 const reloadWorker = async (opt:baseConfig)=>{
   opt.worker?.postMessage({shutdown:true})
-  opt.worker =await startWorker(opt.workerDir||"./worker.ts") 
+  //console.log("runing worker")
+  
+  opt.worker =await startWorker(
+    opt.workerDir||
+    "./workertest.ts").catch(err=>{
+      console.error(err)
+      return undefined
+    })
+  //console.log("run worker")
   if (!opt.worker)return  
   //w.on("message",)
   return new Promise<{ init:any}>((resolve,rejects)=>{
     const setInit = (v:any)=>{
-      console.log(v)
+      //console.log(v)
       if (v.list){ 
         //Object.assign(tmpInit,v)
         opt.worker?.removeListener("message",setInit) 
@@ -193,7 +207,7 @@ const reloadWorker = async (opt:baseConfig)=>{
       }
     }
     const w = opt.worker?.addListener("message",setInit)
-    console.log("addmsg",w)
+    //console.log("addmsg",w)
     const target = path.resolve(opt.srcDir  ,"package.json");
     const packageJson = pathToFileURL(target).href
     //console.log(packageJson)
@@ -208,7 +222,7 @@ const reloadWorker = async (opt:baseConfig)=>{
         name = "."+name
       }
       indexFile =  path.join(opt.srcDir,name)
-      console.log(indexFile)
+      //console.log(indexFile)
       try{
         opt.worker?.postMessage({ 
           name:pathToFileURL(indexFile).href, 
