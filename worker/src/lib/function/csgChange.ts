@@ -7,7 +7,7 @@
 //const { geom3 } = modeling.geometries;
 //const { geom3 } = modeling.geometries;
 import { pickPostMessageSafe } from '#lib/function/pickPostMessageSafe.ts';
-
+import { Matrix4 } from "#lib/function/Matrix4.ts";  
 type Geo = Geom3|Geom2|Path2|RawGeometry   |Promise<RawGeometry>
 interface Geom3 {
   polygons: Array<{ vertices: number[][] }>;
@@ -36,10 +36,7 @@ interface RawGeometry {
 // ============================================================================
 // 转换结果类型
 // ============================================================================
-import {
-   
-    Matrix4
-} from "three";  
+
 interface MeshData {
   type: "mesh";
   vertices: Float32Array;

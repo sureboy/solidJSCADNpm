@@ -55,7 +55,7 @@ export function activate(context: vscode.ExtensionContext) {
 		const index = JSON.parse(v.toString()).main||"./src/index.js";
 		const uiDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","ui").fsPath;
 		//const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","dist","worker.mjs").fsPath;
-		const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","src","worker.ts").fsPath;
+		const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","dist","worker","worker.js").fsPath;
 
 		const _opt:baseConfig = {
 			...opt,srcDir,uiDir,workerDir,

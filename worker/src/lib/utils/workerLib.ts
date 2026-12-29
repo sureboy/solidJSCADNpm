@@ -4,7 +4,7 @@ let nodeParentPort:any = null;
 // 仅在 Node.js 环境下尝试导入
 if (typeof process !== 'undefined' && process.versions?.node) {
   try {
-    const { parentPort } = await import('node:worker_threads');
+    const { parentPort } = await import(/* @vite-ignore */ 'node:worker_threads');
     nodeParentPort = parentPort;
   } catch (e) {
     console.warn('Node worker_threads not available', e);

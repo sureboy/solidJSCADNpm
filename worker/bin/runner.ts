@@ -9,7 +9,7 @@ import {fileURLToPath} from 'url'
 
 import {initHttp} from '../src/server.ts' 
 const Config = {
-  workerDir: path.join(path.dirname(fileURLToPath(import.meta.url)),"../dist/worker.js"),
+  workerDir: path.join(path.dirname(fileURLToPath(import.meta.url)),"../dist/worker/worker.js"),
   uiDir:path.join(path.dirname(fileURLToPath(import.meta.url)),"../ui"),
   logDir:path.join(tmpdir(), 'solidjscad-storage'),
   srcDir:process.cwd(),

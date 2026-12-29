@@ -1,5 +1,5 @@
 import { init, parse } from 'es-module-lexer';
-import tsBlankSpace from "ts-blank-space"; 
+//import tsBlankSpace from "ts-blank-space"; 
 //init
     
 export type messageObj = {
@@ -54,6 +54,7 @@ const reloadCurrent =async (c:currentObj,msg:messageObj,postMessage?:(e:any)=>vo
     Object.assign(c,{db}) 
     if ((msg.name as string).endsWith(".ts")){
         //const tsBlankSpace =await import("ts-blank-space")
+        const { default: tsBlankSpace } = await import('ts-blank-space');
         db = tsBlankSpace(db)
     }
     let tmpEndPos:number = 0; 

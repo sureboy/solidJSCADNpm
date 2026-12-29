@@ -25,7 +25,7 @@ const defaultOption:{
   mod:{}, 
   oldTag:[]
 }
-console.log("ready worker")
+//console.log("ready worker")
 postMain({ready:true})
 const updateCode =async (msg:messageObj)=>{
   if (!msg)return 
@@ -218,7 +218,7 @@ onMainMessage(async (event) => {
   if (event.StorageOptions){
     //console.log(event)
     //global.baseUrl = event.remote.baseUrl
-    global.DirInfo =createStorage(event.StorageOptions) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
+    global.DirInfo = createStorage(event.StorageOptions) //createDirInfo(event.remote.baseUrl)// {path:event.remote.baseUrl,remote:event.remote}
     //initFileHandle(DirInfo)
     //DirHandle = (DHandle as DirInfoType).DirHandle
   }
