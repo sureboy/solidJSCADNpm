@@ -55,9 +55,6 @@
     "diff": "^8.0.4",
     "serialize-javascript": "^7.0.6"
   },
-  "installConfig": {
-    "installLinks": true
-  },
   "dependencies": {
     "@solidjscad/http": "file:../http/solidjscad-http-1.0.0.tgz",
     "@solidjscad/ui": "file:../ui/solidjscad-ui-0.0.1.tgz",
