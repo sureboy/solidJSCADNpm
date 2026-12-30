@@ -2,9 +2,11 @@
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
 import { Worker } from 'worker_threads';
-import { startHttp,initHttp,type baseConfig } from 'worker';
+import { startHttp,initHttp } from '@solidjscad/http';
+//import { distDir } from '@solidjscad/ui';
 import {tmpdir} from 'os'; 
 import path from 'path';
+
 //import fs from 'fs';
 const opt = {
 	logDir:path.join(tmpdir(), 'solidjscad-storage'),
@@ -53,14 +55,15 @@ export function activate(context: vscode.ExtensionContext) {
 		const srcDir = vscode.workspace.getWorkspaceFolder(f_[0])!.uri.fsPath;
 		const v = await vscode.workspace.fs.readFile(f_[0]) ;
 		const index = JSON.parse(v.toString()).main||"./src/index.js";
-		const uiDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","ui").fsPath;
-		//const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","dist","worker.mjs").fsPath;
-		const workerDir = vscode.Uri.joinPath(context.extensionUri,"node_modules","worker","dist","worker","worker.js").fsPath;
-
-		const _opt:baseConfig = {
+		console.log(index);
+	 
+		const uiDir = path.join(path.dirname(require.resolve('@solidjscad/ui')), 'dist');
+		const workerDir =require.resolve('@solidjscad/worker');// fileURLToPath(import.meta.resolve('@solidjscad/worker')); 
+		const _opt:any = {
 			...opt,srcDir,uiDir,workerDir,
 			index 
 		};
+		console.log(_opt);
 		startHttp( _opt,(app)=>{
 			initHttp(_opt,app);
 		}); 
@@ -68,6 +71,7 @@ export function activate(context: vscode.ExtensionContext) {
 		context.subscriptions.push({
 			dispose: () => _opt.worker?.terminate(),
 		});
+	 
 	});
 
 	context.subscriptions.push(disposable);

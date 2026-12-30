@@ -6,13 +6,13 @@
   "description": "test",
   "private": true,
   "scripts": {
-    "start": "npx worker"
+    "start": "npx solidjscad"
   },
   "dependencies": {
     "@jscad/modeling": "^2.13.0",
-    "express": "^5.3.0",
-    "manifold-3d": "^3.5.4",
-    "worker": "file:../worker"
+    "@solidjscad/cli": "file:../../cli",
+    "@solidjscad/worker": "file:../../worker",
+    "manifold-3d": "^3.5.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.5"

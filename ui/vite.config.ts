@@ -14,8 +14,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({
-				pages: '../worker/ui',
-				assets: '../worker/ui',
+				pages: './dist',
+				assets: './dist',
 				//pages: 'build',     // 预渲染页面的输出目录，默认为 'build'
 				//assets: 'build',    // 静态资源的输出目录，默认与 pages 相同
 				fallback: undefined, // 纯静态站点无需 fallback，此项用于 SPA 模式

@@ -12,3 +12,5 @@ vsc-extension-quickstart.md
 **/*.map
 **/*.ts
 **/.vscode-test.*
+!node_modules/@solidjscad/*/dist/**
+!node_modules/@solidjscad/*/package.json

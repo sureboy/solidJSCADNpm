@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-import { startHttp} from '../src/http.ts' 
+import { startHttp,initHttp} from '@solidjscad/http' 
+//import { createRequire } from 'node:module';
 //import {  type baseConfig} from '#lib/utils/baseConfig.ts'
- 
+import { distDir } from '@solidjscad/ui';
 import path from 'path'; 
 import {tmpdir} from 'os'; 
 import fs from 'fs';
 import {fileURLToPath} from 'url'
-
-import {initHttp} from '../src/server.ts' 
+//const UIEntry = fileURLToPath(import.meta.resolve('@solidjscad/ui'));
+const WorkerEntry = fileURLToPath(import.meta.resolve('@solidjscad/worker'));
+//const require = createRequire(import.meta.url); 
+//import {initHttp} from '../src/server.ts' 
 const Config = {
-  workerDir: path.join(path.dirname(fileURLToPath(import.meta.url)),"../dist/worker/worker.js"),
-  uiDir:path.join(path.dirname(fileURLToPath(import.meta.url)),"../ui"),
+  workerDir: WorkerEntry,
+  uiDir:distDir,
   logDir:path.join(tmpdir(), 'solidjscad-storage'),
   srcDir:process.cwd(),
   Port:3000,

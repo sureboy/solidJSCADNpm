@@ -1,0 +1,20 @@
+{
+  "name": "@solidjscad/cli",
+  "version": "1.0.0",
+  "description": "",
+  "type": "module",
+  "bin": {
+    "solidjscad": "./bin/runner_node.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  },
+  "dependencies": {
+    "@solidjscad/http": "file:../http",
+    "@solidjscad/ui": "file:../ui",
+    "@solidjscad/worker": "file:../worker"
+  },
+  "include": [
+    "bin/**/*"
+  ]
+}

@@ -2,9 +2,9 @@
   "name": "solidjscad",
   "displayName": "solidJScad",
   "description": "Using JavaScript and @ jscad/modeling for 3D/2D graphic modeling,Using the ECMAScript Modules standard,Using Threejs to display,Vscode plugin that can be previewed in webview or browser.",
-  "version": "0.1.1", 
+  "version": "0.1.1",
   "engines": {
-    "vscode": "^1.150.0"
+    "vscode": "^1.140.0"
   },
   "categories": [
     "Other"
@@ -42,7 +42,7 @@
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "@types/vscode": "^1.150.0",
+    "@types/vscode": "^1.140.0",
     "@vscode/test-cli": "^0.0.15",
     "@vscode/test-electron": "^3.0.0",
     "esbuild": "^0.28.1",
@@ -55,7 +55,12 @@
     "diff": "^8.0.4",
     "serialize-javascript": "^7.0.6"
   },
+  "installConfig": {
+    "installLinks": true
+  },
   "dependencies": {
-    "worker": "file:../worker"
+    "@solidjscad/http": "file:../http/solidjscad-http-1.0.0.tgz",
+    "@solidjscad/ui": "file:../ui/solidjscad-ui-0.0.1.tgz",
+    "@solidjscad/worker": "file:../worker/solidjscad-worker-1.0.0.tgz"
   }
 }
