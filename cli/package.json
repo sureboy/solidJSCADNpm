@@ -12,7 +12,9 @@
   "dependencies": {
     "@solidjscad/http": "file:../http",
     "@solidjscad/ui": "file:../ui",
-    "@solidjscad/worker": "file:../worker"
+    "@solidjscad/worker": "file:../worker",
+    "@types/ip": "^1.1.3",
+    "ip": "^2.0.1"
   },
   "include": [
     "bin/**/*"
